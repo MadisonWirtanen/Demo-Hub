@@ -1,6 +1,6 @@
 # Demo Hub｜个人网页 Demo 托管中心
 
-> 使用 GitHub 管理网页源码，通过 Cloudflare Pages 自动部署，统一发布到 `https://demo.wangyongkang.com`。
+> 使用 GitHub 管理网页源码，提交后由 Cloudflare Pages 自动部署，统一发布到 `https://demo.wangyongkang.com`。
 
 ## 1. 项目用途
 
@@ -8,8 +8,7 @@
 
 - **源码仓库：** https://github.com/MadisonWirtanen/Demo-Hub
 - **公网域名：** https://demo.wangyongkang.com
-- **部署平台：** Cloudflare Pages（连接 GitHub 后自动部署）
-- **生产分支：** `main`
+- **部署方式：** GitHub `main` 分支更新后自动部署
 - **网页根目录：** 仓库根目录
 
 每个 Demo 放在 `demos/<唯一标识>/` 中，使用独立目录和独立资源。发布后访问地址为：
@@ -124,7 +123,7 @@ Demo-Hub/
 - `demo.json`
 - 网页运行所需的 CSS、JS、图片、字体等资源
 
-如果原项目使用 React、Vue、Vite 等框架，应先在本地或构建环境完成构建，只上传最终静态产物；确保入口文件位于 Demo 目录根部。需要服务端、数据库或私密环境变量的功能不能仅靠 Pages 静态托管实现，须明确告知用户。
+如果原项目使用 React、Vue、Vite 等框架，应先在本地或构建环境完成构建，只上传最终静态产物；确保入口文件位于 Demo 目录根部。需要服务端、数据库或私密环境变量的功能不能仅靠静态托管实现，须明确告知用户。
 
 ### 第三步：上传到指定目录
 
@@ -150,11 +149,11 @@ demos/<slug>/
 
 如果通过 GitHub API 操作，先读取最新文件内容及 SHA，再按顺序更新；不要并发写入同一个文件。涉及多个文件时，优先使用一次 Git 提交完成，避免首页注册表与网页文件短暂不一致。
 
-### 第六步：等待部署并验证
+### 第六步：等待自动部署并验证
 
-GitHub 的 `main` 分支发生推送后，Cloudflare Pages 应自动部署。Agent 必须检查 Cloudflare 部署结果（若有权限），并实际访问最终 URL，确认页面和静态资源可用。
+向 GitHub 的 `main` 分支提交更新后，网站会由已配置的自动部署流程更新。Agent 应等待部署完成，并实际访问最终 URL，确认页面和静态资源可用。
 
-**只有在部署完成且访问验证通过后，才能向用户报告发布成功。** 如果 Agent 无法查看 Cloudflare 部署状态，应明确说明“代码已推送，部署状态尚未确认”，不可声称已上线。
+**只有在部署完成且访问验证通过后，才能向用户报告发布成功。** 如果 Agent 无法查看部署状态，应明确说明“代码已推送，部署状态尚未确认”，不可声称已上线。
 
 ## 6. 公网 URL 规则
 
@@ -176,7 +175,7 @@ https://demo.wangyongkang.com/demos/<slug>/
 2. 仅修改 `demos/<slug>/` 内相关文件。
 3. 更新 `demo.json` 中的 `updated_at`。
 4. 同步更新 `demos/index.json` 对应条目（如名称、描述、标签或状态发生变化）。
-5. 推送后等待部署并验证原 URL。
+5. 推送后等待自动部署并验证原 URL。
 
 ### 下架
 
@@ -186,35 +185,16 @@ https://demo.wangyongkang.com/demos/<slug>/
 
 只有用户明确要求永久删除时，才删除 `demos/<slug>/` 对应目录及注册表条目。删除前确认 slug，禁止误删其他 Demo。
 
-## 8. Cloudflare Pages 配置
-
-在 Cloudflare Dashboard 中创建 Pages 项目并连接本仓库：
-
-| 配置项 | 值 |
-| --- | --- |
-| Git 仓库 | `MadisonWirtanen/Demo-Hub` |
-| 生产分支 | `main` |
-| Framework preset | `None` |
-| Build command | 留空（纯静态网页） |
-| Build output directory | `/`（若控制台不接受，使用 `.`） |
-| Root directory | 仓库根目录 |
-
-然后在 Pages 项目的 **Custom domains** 中添加：
-
-`demo.wangyongkang.com`
-
-该域名已由用户在 Cloudflare 管理。请在 Cloudflare 页面按提示完成 DNS 记录和域名验证；不要擅自覆盖现有 DNS 记录。只有 Cloudflare Pages 显示域名已激活后，才能认为域名绑定完成。
-
-## 9. 安全与限制
+## 8. 安全与限制
 
 - 仓库及网站按公开访问设计，不要上传密码、API Key、访问令牌、个人隐私或其他机密。
 - 不要把密钥写入前端代码；浏览器中的代码和资源均可被访客查看。
 - 不要上传恶意程序、未经授权的内容或超出平台限制的大文件。
 - 不要把本仓库当作数据库或后端服务。
-- 不要擅自更改生产分支、Pages 构建设置、域名或仓库级配置。
+- 不要擅自更改网站自动部署相关设置或仓库级配置。
 - 未经用户明确要求，不删除、覆盖或重命名已有 Demo。
 
-## 10. Agent 完成后必须返回的结果
+## 9. Agent 完成后必须返回的结果
 
 使用以下 JSON 格式向用户汇报，所有状态必须如实填写：
 
