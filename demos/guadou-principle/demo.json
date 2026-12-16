@@ -1,0 +1,18 @@
+{
+  "id": "guadou-principle",
+  "name": "瓜豆原理 · 主从联动",
+  "description": "「瓜豆原理」主从联动 98 秒动画：主动点 P（瓜）带动从动点 Q（豆），绕定点转一个角、按定比缩放，Q 的轨迹形状不变——直线仍是直线，圆仍是圆。",
+  "slug": "guadou-principle",
+  "entry": "index.html",
+  "type": "static",
+  "created_at": "2026-12-16",
+  "updated_at": "2026-12-16",
+  "tags": [
+    "数学",
+    "平面几何",
+    "瓜豆原理",
+    "轨迹",
+    "几何动画"
+  ],
+  "status": "published"
+}

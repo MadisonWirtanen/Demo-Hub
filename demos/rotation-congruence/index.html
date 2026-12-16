@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport">
+<meta content="#06070B" name="theme-color">
+<title>旋转型全等 · 64s 几何动画</title>
+<style>
+  :root {
+    --gold: #F0C070;
+    --gold-hi: #FFE3AE;
+    --cream: #F6EBD0;
+    --barh: 46px;
+    --st: env(safe-area-inset-top, 0px);
+    --sb: env(safe-area-inset-bottom, 0px);
+    --sl: env(safe-area-inset-left, 0px);
+    --sr: env(safe-area-inset-right, 0px);
+  }
+  html, body {
+    margin: 0; height: 100%; background: #000;
+    overflow: hidden; overscroll-behavior: none;
+  }
+  body {
+    height: 100vh; height: 100dvh;
+    display: flex; align-items: center; justify-content: center;
+    box-sizing: border-box;
+    padding: calc(var(--st) + 8px) calc(var(--sr) + 8px) calc(var(--sb) + 2px) calc(var(--sl) + 8px);
+    font-family: "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* 关键：宽度取「屏幕宽」与「按 16:9 撑满可用高」中的小值，画面永远等比，只加黑边 */
+  #app {
+    width: min(100%, calc((100vh  - var(--barh) - var(--st) - var(--sb) - 10px) * 16 / 9));
+    width: min(100%, calc((100dvh - var(--barh) - var(--st) - var(--sb) - 10px) * 16 / 9));
+    display: flex; flex-direction: column; align-items: stretch;
+  }
+  #stage {
+    display: block; width: 100%; height: auto;
+    aspect-ratio: 16 / 9;
+    background: #06070B;
+  }
+
+  /* ---------------- 金色进度条 ---------------- */
+  #bar {
+    width: 100%; height: var(--barh);
+    box-sizing: border-box;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 2px;
+    user-select: none; -webkit-user-select: none;
+  }
+  #play {
+    flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; padding: 0; cursor: pointer;
+    background: rgba(240,192,112,.07);
+    border: 1px solid rgba(240,192,112,.26);
+    color: var(--gold-hi);
+    transition: background .2s, border-color .2s, transform .12s;
+  }
+  #play:hover { background: rgba(240,192,112,.15); border-color: rgba(255,227,174,.55); }
+  #play:active { transform: scale(.93); }
+  #play svg { display: block; }
+
+  #track {
+    position: relative; flex: 1 1 auto; height: 28px;
+    display: flex; align-items: center;
+    cursor: pointer; touch-action: none; outline: none;
+  }
+  #track:focus-visible #rail { box-shadow: 0 0 0 2px rgba(255,227,174,.35); }
+  #rail {
+    position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px;
+    background: rgba(240,192,112,.14);
+    transition: height .18s ease, background .18s ease;
+  }
+  #track:hover #rail, #track.dragging #rail { height: 5px; background: rgba(240,192,112,.20); }
+  #fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, rgba(240,192,112,.55) 0%, var(--gold) 55%, var(--gold-hi) 100%);
+    box-shadow: 0 0 10px rgba(240,192,112,.45);
+  }
+  #knob {
+    position: absolute; left: 0; top: 50%;
+    width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
+    border-radius: 50%; background: var(--gold-hi);
+    box-shadow: 0 0 0 3px rgba(240,192,112,.16), 0 0 12px rgba(255,227,174,.75);
+    transform: scale(.8);
+    transition: transform .16s ease, box-shadow .16s ease;
+    pointer-events: none;
+  }
+  #track:hover #knob, #track.dragging #knob {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 5px rgba(240,192,112,.14), 0 0 16px rgba(255,227,174,.9);
+  }
+  #tc {
+    flex: 0 0 auto;
+    font: 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: rgba(246,235,208,.52); letter-spacing: .05em;
+    font-variant-numeric: tabular-nums;
+  }
+  #keys {
+    flex: 0 0 auto;
+    font: 12px/1 "Noto Serif CJK SC", "Songti SC", serif;
+    color: rgba(240,192,112,.32); letter-spacing: .1em;
+  }
+  @media (max-width: 1080px) { #keys { display: none; } }
+  @media (max-width: 560px) {
+    :root { --barh: 42px; }
+    #bar { gap: 9px; padding: 0; }
+    #play { width: 26px; height: 26px; }
+    #tc { font-size: 10.5px; letter-spacing: .02em; }
+    #track { height: 30px; }
+  }
+
+  /* 竖屏小屏提示 */
+  #rotate {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    top: calc(var(--st) + 14px);
+    display: none; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(240,192,112,.08);
+    border: 1px solid rgba(240,192,112,.28);
+    color: rgba(255,227,174,.82);
+    font: 12.5px/1 "Noto Serif CJK SC", "Songti SC", serif;
+    letter-spacing: .08em; white-space: nowrap;
+    cursor: pointer; z-index: 10;
+    transition: opacity .5s ease;
+  }
+  @media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+
+  /* ?export=1：只留画面，供逐帧导出干净的关键帧 */
+  body.export { padding: 0; }
+  body.export #bar, body.export #rotate { display: none !important; }
+  body.export #app { width: min(100vw, calc(100dvh * 16 / 9)); }
+</style>
+</head>
+<body>
+<div hidden id="rotate">
+  <svg aria-hidden="true" height="15" viewBox="0 0 24 24" width="15">
+    <path d="M3 7h13a4 4 0 0 1 0 8h-2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+    <path d="M6.5 3.6 3 7l3.5 3.4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+    <path d="M14 11v10M10 21h8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+  </svg>
+  <span>横过来看更清楚 · 点此全屏</span>
+</div>
+<div id="app">
+  <canvas height="1080" id="stage" width="1920"></canvas>
+  <div id="bar">
+    <button aria-label="播放 / 暂停" id="play" type="button">
+      <svg aria-hidden="true" height="13" id="ic-play" viewBox="0 0 24 24" width="13"><path d="M8.5 5.2v13.6L19 12z" fill="currentColor"/></svg>
+      <svg aria-hidden="true" height="13" id="ic-pause" viewBox="0 0 24 24" width="13" style="display:none"><path d="M7.4 5h3.3v14H7.4zM13.3 5h3.3v14h-3.3z" fill="currentColor"/></svg>
+    </button>
+    <div aria-label="播放进度" aria-valuemax="64" aria-valuemin="0" aria-valuenow="0" id="track" role="slider" tabindex="0">
+      <div id="rail"><div id="fill"></div></div>
+      <div id="knob"></div>
+    </div>
+    <div id="tc">00:00 / 01:04</div>
+    <div id="keys">空格 暂停　← → 微调　R 重播</div>
+  </div>
+</div>
+<script>
+/* ============================================================================
+ *  旋转型全等 · 64s / 1920x1080 / 30fps / 无声
+ *  风格来源：code-animation-prompts  B3 粒子聚形（聚散与确定性时间轴）
+ *            + B2 萤火光尘（暖金光尘底噪）
+ *  画面完全由时间 t（秒）决定：同一 t 反复渲染结果一致，可直接逐帧导出。
+ *  可编辑：文案、颜色、节奏、几何参数都在下面的 CFG / TL / SUBS / PANEL 里。
+ * ========================================================================== */
+
+const W = 1920, H = 1080, TAU = Math.PI * 2;
+
+const CFG = {
+  // ---- 画布与版式 ----
+  fig:   { cx: 596, cy: 512, R: 306 },      // 圆 O 的屏幕圆心与半径
+  panel: { x: 1156, w: 716, top: 286 },     // 右侧证明栏
+  sub:   { y: 986, size: 34, maxW: 1520 },  // 底部字幕
+
+  // ---- 配色：深底 + 暖金 ----
+  bg0:  '#06070B', bg1: '#0B0C12',
+  gold: '#F0C070', goldHi: '#FFE3AE', cream: '#F6EBD0',
+  ink:  '#B9C4D6',              // 辅助线/次要文字
+  cool: '#9FD3E8',              // 等线段高亮
+  rose: '#EF9A9A',              // 条件/结论高亮
+  circ: 'rgba(240,192,112,0.30)',
+
+  font: '"Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif',
+};
+
+/* ---------------------------------------------------------------- 时间轴 */
+const TL = {
+  dur: 64,
+  titleIn: 0.15, titleOut: 5.75,
+  figIn: 5.85, figOut: 54.2,
+  q1: 14.8, q2: 22.9, q3: 39.8, ext: 54.2, hook: 60.0,
+  morph0: 39.9, morph1: 41.3,     // 第(3)问开始时换一个满足 AB+AC=2BC 的三角形
+};
+
+// 前两问用题面三角形；第三问换成满足 AB+AC=2BC 的三角形（∠A=55°, ∠B≈85.06°, ∠C≈39.94°）
+const TRI = [
+  { A: 60, B: 50, C: 70, rot: 0 },
+  { A: 55, B: 85.057, C: 39.943, rot: -46 },
+];
+
+/* ---------------------------------------------------------------- 字幕 */
+const SUBS = [
+  [0.7, 3.0,  '一道圆与角平分线的题，藏着三块拼图'],
+  [3.0, 6.2,  '把三角形转一转，答案就别扭着站起来了'],
+  [6.4, 9.6,  '⊙O 是 △ABC 的外接圆，AD 平分 ∠BAC 交圆于 D'],
+  [9.6, 12.6, 'CE 平分 ∠ACB，交 AD 于 E'],
+  [12.6, 14.8,'三个小问：算角、证线段、再用一个条件'],
+
+  [15.0, 17.8, '第 (1) 问：已知 ∠ACE＝35°，∠ABC＝50°'],
+  [17.8, 20.3, 'CE 平分 ∠ACB ⟹ ∠ACB＝2×35°＝70°'],
+  [20.3, 22.7, '∠BAC ＝ 180° − 50° − 70° ＝ 60° ⟹ ∠BAD ＝ 30°'],
+
+  [23.1, 25.6, '第 (2) 问：求证 CD＝DE。先看同弧'],
+  [25.6, 28.2, 'AD 平分 ∠BAC ⟹ 弧BD ＝ 弧DC ⟹ BD ＝ CD'],
+  [28.2, 30.8, '再看 △CDE 的两个角：∠ADC＝∠ABC＝50°（同弧 AC）'],
+  [30.8, 33.6, '∠DCE ＝ ∠DCA ＋ ∠ACE ＝ ½∠A ＋ ½∠C ＝ 65°'],
+  [33.6, 36.6, '∠DEC 是 △AEC 的外角，也等于 ½∠A ＋ ½∠C ＝ 65°'],
+  [36.6, 39.8, '等角对等边 ⟹ CD ＝ DE　①'],
+
+  [40.2, 42.8, '第 (3) 问：若 AB ＋ AC ＝ 2BC，求证 AE ＝ DE'],
+  [42.8, 45.4, '由 (2) 得 CD ＝ DE，所以只需证 AD ＝ 2CD'],
+  [45.4, 48.2, '绕 D 旋转 ∠BDC：B 落到 C，A 落到 A′——一次旋转型全等'],
+  [48.2, 51.0, 'A′ 恰好落在 AC 的延长线上，于是 AA′ ＝ AB ＋ AC ＝ 2BC'],
+  [51.0, 54.2, '两个等腰三角形顶角同为 180°−∠A ⟹ AA′∶BC ＝ AD∶CD ＝ 2 ⟹ AD ＝ 2CD'],
+
+  [54.3, 57.2, '同一招的四个化身：手拉手、半角、费马点、托勒密'],
+  [57.2, 60.0, '共顶点、等线段、等角：有旋转中心，就能把线段搬家'],
+
+  [60.3, 62.4, '那条 AC·BD ＝ AB·CD ＋ AD·BC，对任意圆内接四边形都成立'],
+  [62.4, 64.0, '所以这一问不是巧合：托勒密定理正等着你'],
+];
+
+/* ---------------------------------------------------------------- 右侧证明栏 */
+// [出现时间, 文本, 样式] 样式: 'step' 普通行 / 'key' 高亮行 / 'gap' 空行 / 'head' 小标题
+const PANEL = {
+  given: [
+    [6.95, '题目条件', 'head'],
+    [7.6, '⊙O 为 △ABC 的外接圆', 'step'],
+    [8.7, 'AD 平分 ∠BAC，交 ⊙O 于 D', 'step'],
+    [9.8, 'CE 平分 ∠ACB，交 AD 于 E', 'step'],
+    [10.9, '三个小问', 'head'],
+    [11.5, '(1) ∠ACE ＝ 35°，∠ABC ＝ 50°，求 ∠BAD', 'sub'],
+    [12.4, '(2) 求证：CD ＝ DE', 'sub'],
+    [13.2, '(3) 若 AB ＋ AC ＝ 2BC，求证：AE ＝ DE', 'sub'],
+  ],
+  q1: [
+    [15.4, '第 (1) 问 · 算角度', 'head'],
+    [17.9, '∠ACB ＝ 2 × 35° ＝ 70°', 'step'],
+    [20.4, '∠BAC ＝ 180° − 50° − 70° ＝ 60°', 'step'],
+    [21.6, '∠BAD ＝ ½ ∠BAC ＝ 30°', 'key'],
+  ],
+  q2: [
+    [23.3, '第 (2) 问 · 证明 CD ＝ DE', 'head'],
+    [25.7, '① AD 平分 ∠BAC ⟹ 弧BD ＝ 弧DC ⟹ BD ＝ CD', 'step'],
+    [28.3, '② ∠ADC ＝ ∠ABC ＝ 50°（同弧 AC）', 'step'],
+    [30.9, '③ ∠DCE ＝ ∠DCA ＋ ∠ACE ＝ 65°', 'step'],
+    [33.7, '④ ∠DEC ＝ ∠EAC ＋ ∠ACE ＝ 65°（外角）', 'step'],
+    [36.7, '⑤ ∴ ∠DCE ＝ ∠DEC ⟹ CD ＝ DE', 'key'],
+  ],
+  q3: [
+    [40.3, '第 (3) 问 · AB ＋ AC ＝ 2BC ⟹ AE ＝ DE', 'head'],
+    [41.6, '① 由 (2) CD ＝ DE ⟹ 只需证 AD ＝ 2CD', 'step'],
+    [43.7, '② 绕 D 旋转 ∠BDC：B 落到 C，A 落到 A′', 'step'],
+    [45.9, '③ △DCA′ ≌ △DBA ⟹ A′C ＝ AB，DA′ ＝ DA', 'step'],
+    [47.9, '④ A′、C、A 共线 ⟹ AA′ ＝ AB ＋ AC ＝ 2BC', 'step'],
+    [49.9, '⑤ △DAA′ 与 △BCD：顶角同为 180° − ∠A 的等腰', 'step'],
+    [51.8, '⑥ AA′ ∶ BC ＝ AD ∶ CD ＝ 2 ⟹ AD ＝ 2CD', 'key'],
+    [53.4, '∴ AE ＝ DE', 'key'],
+  ],
+};
+
+/* ================================================================ 工具 */
+const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, u) => a + (b - a) * u;
+const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const easeOut = u => 1 - Math.pow(1 - clamp(u), 3);
+const easeIn = u => Math.pow(clamp(u), 3);
+
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const DEG = Math.PI / 180;
+const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+
+function unit(p, q) { const dx = q.x - p.x, dy = q.y - p.y, n = Math.hypot(dx, dy) || 1; return { x: dx / n, y: dy / n }; }
+function lineInter(p1, p2, p3, p4) {
+  const d = (p1.x - p2.x) * (p3.y - p4.y) - (p1.y - p2.y) * (p3.x - p4.x);
+  const a = p1.x * p2.y - p1.y * p2.x, b = p3.x * p4.y - p3.y * p4.x;
+  return { x: (a * (p3.x - p4.x) - (p1.x - p2.x) * b) / d, y: (a * (p3.y - p4.y) - (p1.y - p2.y) * b) / d };
+}
+function rayLine(O, dir, P1, P2) {
+  const v = { x: P2.x - P1.x, y: P2.y - P1.y };
+  const d = dir.x * v.y - dir.y * v.x;
+  const t = ((P1.x - O.x) * v.y - (P1.y - O.y) * v.x) / d;
+  return { x: O.x + dir.x * t, y: O.y + dir.y * t };
+}
+
+/* ================================================================ 几何模型 */
+// 在单位圆里建图（A 在正上方，顺时针 A→C→D→B），再按包围盒缩放到画面
+function buildFigure(A, B, C, rotDeg, mix, forceApr) {
+  const pt = th => ({ x: Math.cos(th * DEG), y: Math.sin(th * DEG) });
+  const thA = 270, thC = thA + 2 * B, thD = thC + A, thB = thD + A;
+  let Aq = pt(thA), Bq = pt(thB), Cq = pt(thC), Dq = pt(thD);
+  // E = AD 与 C 的角平分线的交点
+  const u1 = unit(Cq, Aq), u2 = unit(Cq, Bq);
+  const far = { x: Cq.x + u1.x + u2.x, y: Cq.y + u1.y + u2.y };
+  let Eq = lineInter(Aq, Dq, Cq, far);
+
+  // A′：绕 D 旋转 ∠BDC，使 B 落到 C（AA′ ＝ AB ＋ AC，A′ 在 AC 延长线上）
+  let Apr = null;
+  if (mix > 0 || forceApr) {
+    const th = 180 - A;
+    const c1 = rotPoint(Aq, Dq, th), c2 = rotPoint(Aq, Dq, -th);
+    Apr = Math.abs(dist(c1, Cq) - dist(Aq, Bq)) <= Math.abs(dist(c2, Cq) - dist(Aq, Bq)) ? c1 : c2;
+  }
+
+  // 整体旋转（换三角形时转一点，镜头更顺）
+  const rot = (q) => {
+    const c = Math.cos(rotDeg * DEG), sn = Math.sin(rotDeg * DEG);
+    return { x: q.x * c - q.y * sn, y: q.x * sn + q.y * c };
+  };
+  Aq = rot(Aq); Bq = rot(Bq); Cq = rot(Cq); Dq = rot(Dq); Eq = rot(Eq);
+  if (Apr) Apr = rot(Apr);
+
+  // 包围盒自适应：保证 A′ 也不出画
+  const BOX = { x: 96, y: 130, w: 1000, h: 776 };
+  const fit = (pts) => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of pts) { x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    const k = Math.min((BOX.w - 120) / Math.max(0.6, x1 - x0), (BOX.h - 120) / Math.max(0.6, y1 - y0));
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    return { k, ox: BOX.x + BOX.w / 2 - mx * k, oy: BOX.y + BOX.h / 2 - my * k };
+  };
+  const base = [Aq, Bq, Cq, Dq, Eq];
+  const f0 = fit(base), f1 = Apr ? fit(base.concat([Apr])) : f0;
+  const k = lerp(f0.k, f1.k, mix), ox = lerp(f0.ox, f1.ox, mix), oy = lerp(f0.oy, f1.oy, mix);
+  const mp = q => ({ x: ox + q.x * k, y: oy + q.y * k });
+
+  return {
+    A: mp(Aq), B: mp(Bq), C: mp(Cq), D: mp(Dq), E: mp(Eq), Apr: Apr ? mp(Apr) : null,
+    cx: ox, cy: oy, R: k,
+  };
+}
+
+function rotPoint(Pt, O, angDeg) {
+  const c = Math.cos(angDeg * DEG), sn = Math.sin(angDeg * DEG);
+  const x = Pt.x - O.x, y = Pt.y - O.y;
+  return { x: O.x + x * c - y * sn, y: O.y + x * sn + y * c };
+}
+
+/* ================================================================ 画布基础 */
+const cv = document.getElementById('stage');
+const ctx = cv.getContext('2d');
+const P = { ready: false };
+
+function setFont(size, weight = '400', italic = false) {
+  ctx.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${CFG.font}`;
+}
+function text(str, x, y, { size = 32, weight = '400', color = CFG.cream, align = 'left', alpha = 1, italic = false, ls = 0, glow = 0 } = {}) {
+  setFont(size, weight, italic);
+  ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.globalAlpha = clamp(alpha);
+  if (ls) ctx.letterSpacing = ls + 'px';
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.shadowBlur = 0; ctx.letterSpacing = '0px'; ctx.globalAlpha = 1;
+}
+// 自动换行：返回行数组
+function wrap(str, maxW, size, weight = '400') {
+  setFont(size, weight);
+  const out = []; let cur = '';
+  for (const ch of str) {
+    if (ctx.measureText(cur + ch).width > maxW && cur) { out.push(cur); cur = ch; }
+    else cur += ch;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+function seg(p, q, color, w, alpha = 1, glow = 0, prog = 1) {
+  const qq = { x: lerp(p.x, q.x, prog), y: lerp(p.y, q.y, prog) };
+  ctx.save(); ctx.globalAlpha = clamp(alpha);
+  ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = glow; }
+  ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(qq.x, qq.y); ctx.stroke(); ctx.restore();
+}
+// 顶点处两条射线之间的角弧（取劣角），带绘制进度
+function arcAngle(V, P1, P2, r, color, alpha = 1, prog = 1, lw = 2.4) {
+  let a1 = Math.atan2(P1.y - V.y, P1.x - V.x), a2 = Math.atan2(P2.y - V.y, P2.x - V.x);
+  let d = ((a2 - a1 + Math.PI) % TAU + TAU) % TAU - Math.PI;
+  ctx.save(); ctx.globalAlpha = clamp(alpha);
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.shadowColor = color; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.arc(V.x, V.y, r, a1, a1 + d * clamp(prog), d < 0); ctx.stroke();
+  ctx.restore();
+  return { mid: a1 + d / 2, r };
+}
+
+/* ================================================================ 背景：暖金光尘 */
+const DUST = (() => {
+  const r = mulberry32(2026), a = [];
+  for (let i = 0; i < 230; i++) {
+    a.push({ x: r() * W, y: r() * H, z: r(), ph: r() * TAU, f: .35 + r() * 1.4, s: r() });
+  }
+  return a;
+})();
+
+function glowDot(x, y, rad, color, alpha) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = clamp(alpha); ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+}
+
+function drawBackground(t) {
+  const g = ctx.createRadialGradient(W * .46, H * .44, 40, W * .46, H * .5, W * .72);
+  g.addColorStop(0, '#0E1018'); g.addColorStop(.55, CFG.bg1); g.addColorStop(1, CFG.bg0);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // 远处的同心圆弧，暗示"旋转"
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const r = 520 + i * 210;
+    ctx.globalAlpha = .045 - i * .008;
+    ctx.strokeStyle = CFG.gold; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(CFG.fig.cx, CFG.fig.cy, r, -TAU * .25 + t * .012 * (i % 2 ? -1 : 1), TAU * .55); ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of DUST) {
+    const size = 0.9 + p.z * p.z * 7.5;
+    const y = ((p.y - t * (3 + p.z * 11)) % (H + 80) + H + 80) % (H + 80) - 40;
+    const x = p.x + Math.sin(t * .22 * p.f + p.ph) * (8 + 22 * p.z);
+    const fl = .5 + .5 * Math.sin(t * p.f * 1.9 + p.ph);
+    const a = (p.z > .82 ? .10 : .34) * fl;
+    glowDot(x, y, size * 2.6, p.z > .5 ? 'rgba(255,182,100,.55)' : 'rgba(255,215,154,.45)', a);
+    if (p.z > .55 && p.z < .9) {
+      ctx.globalAlpha = .55 * fl; ctx.fillStyle = 'rgba(255,238,205,.8)';
+      ctx.beginPath(); ctx.arc(x, y, Math.max(.5, size * .16), 0, TAU); ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+
+  // 暗角
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, H * 1.05);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.62)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+/* ================================================================ 片头：粒子聚成标题 */
+const TITLE_PTS = (() => {
+  const off = document.createElement('canvas'); off.width = W; off.height = 320;
+  const c = off.getContext('2d');
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `700 156px ${CFG.font}`;
+  c.letterSpacing = '24px';
+  c.fillText('旋转型全等', W / 2, 160);
+  const d = c.getImageData(0, 0, W, 320).data, pts = [];
+  for (let y = 0; y < 320; y += 3) for (let x = 0; x < W; x += 3) {
+    if (d[(y * W + x) * 4 + 3] > 128) pts.push({ x, y: y + 360 });
+  }
+  return pts;
+})();
+
+const TITLE_P = (() => {
+  const r = mulberry32(77), a = [];
+  for (let i = 0; i < 3200; i++) {
+    const tgt = TITLE_PTS[Math.floor(i * 7919 % TITLE_PTS.length)] || { x: W / 2, y: 500 };
+    a.push({
+      tx: tgt.x + (r() - .5) * 3.4, ty: tgt.y + (r() - .5) * 3.4,
+      sx: W * (.1 + r() * .8), sy: 120 + r() * 780,
+      k: r(), ph: r() * TAU,
+    });
+  }
+  return a;
+})();
+
+function drawTitle(t) {
+  const inA = smooth(TL.titleIn, TL.titleIn + .5, t);
+  const outA = 1 - smooth(TL.titleOut - .5, TL.titleOut + .25, t);
+  const a = inA * outA;
+  if (a <= 0.001) return;
+
+  const p = easeOut((t - .3) / 2.3);
+  const scatter = easeIn((t - 5.0) / .9);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const q of TITLE_P) {
+    const e = clamp(p * 1.15 - q.k * .15);
+    let x = lerp(q.sx, q.tx, e), y = lerp(q.sy, q.ty, e);
+    x += Math.cos(q.ph + t * 1.1) * (1 - e) * 26 + (q.tx - W / 2) * scatter * .5;
+    y += Math.sin(q.ph * 1.7 + t * .9) * (1 - e) * 26 - scatter * (60 + q.ph * 40);
+    const fl = .72 + .28 * Math.sin(t * 2.1 + q.ph);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 3.4);
+    g.addColorStop(0, `rgba(255,232,190,${.9 * a * fl})`);
+    g.addColorStop(1, 'rgba(240,180,110,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 3.4, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  // 副标题与细线
+  const lw = 300 * smooth(2.6, 3.6, t) * a;
+  ctx.save(); ctx.globalAlpha = a * .8; ctx.strokeStyle = CFG.gold; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 500 - lw, 646); ctx.lineTo(W / 2 + 500 + lw, 646); ctx.stroke();
+  ctx.restore();
+
+  const t2 = smooth(2.5, 3.3, t) * a;
+  text('平面几何 · 圆与角平分线 · 一道题的三重读法', W / 2, 708,
+    { size: 34, color: CFG.ink, align: 'center', alpha: t2, ls: 3 });
+  text('B3 粒子聚形 ／ 暖金光尘 ／ 64s · 30fps · 无声', W / 2, 758,
+    { size: 23, color: 'rgba(240,192,112,.55)', align: 'center', alpha: t2 * .9, ls: 2 });
+}
+
+/* ================================================================ 图形绘制 */
+function distToSeg(p, a, b) {
+  const vx = b.x - a.x, vy = b.y - a.y, L = vx * vx + vy * vy;
+  let u = L ? ((p.x - a.x) * vx + (p.y - a.y) * vy) / L : 0;
+  u = clamp(u);
+  return Math.hypot(p.x - (a.x + vx * u), p.y - (a.y + vy * u));
+}
+// 在顶点周围挑一个不被线段压住的位置放标签
+function pickLabelPos(p, segs, others) {
+  let best = null, bestScore = -1e9;
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * TAU, r = 40;
+    const q = { x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r };
+    let sMin = 1e9;
+    for (const [u, v] of segs) sMin = Math.min(sMin, distToSeg(q, u, v));
+    for (const o of others) if (o !== p) sMin = Math.min(sMin, Math.hypot(q.x - o.x, q.y - o.y) - 26);
+    const up = -Math.cos(a) * 6;          // 轻微偏好上方
+    const score = sMin + up;
+    if (score > bestScore) { bestScore = score; best = q; }
+  }
+  return best;
+}
+
+function labelPoint(p, name, color, alpha = 1, grow = 1) {
+  const { cx, cy } = CFG.fig;
+  const dx = p.x - cx, dy = p.y - cy, n = Math.hypot(dx, dy) || 1;
+  const x = p.x + dx / n * 34, y = p.y + dy / n * 34;
+  text(name, x, y + 11, { size: 34 * grow, weight: '500', italic: true, color, align: 'center', alpha });
+}
+function dot(p, color, r, alpha = 1, glow = 12) {
+  ctx.save(); ctx.globalAlpha = clamp(alpha);
+  ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = glow;
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill(); ctx.restore();
+}
+
+function drawFigure(t, g, o) {
+  const a = o.alpha;
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+
+  // 圆
+  const circProg = easeOut((t - TL.figIn) / 1.9);
+  if (circProg > 0) {
+    ctx.save();
+    ctx.strokeStyle = CFG.circ; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(g.cx, g.cy, g.R, -Math.PI * .55, -Math.PI * .55 + TAU * circProg);
+    ctx.stroke();
+    ctx.restore();
+    // 圆心
+    dot({ x: g.cx, y: g.cy }, 'rgba(240,192,112,.75)', 3.2, a * .9, 8);
+    text('O', g.cx - 26, g.cy + 12, { size: 28, italic: true, color: 'rgba(240,192,112,.7)', alpha: a * .9 });
+  }
+
+  const sides = smooth(TL.figIn + .5, TL.figIn + 1.9, t);
+  const adP = smooth(TL.figIn + 1.2, TL.figIn + 2.5, t);
+  const ceP = smooth(TL.figIn + 2.1, TL.figIn + 3.2, t);
+
+  // 三角形
+  seg(g.A, g.B, CFG.gold, 2.6, a * .92, 4, sides);
+  seg(g.B, g.C, CFG.gold, 2.6, a * .92, 4, sides);
+  seg(g.C, g.A, CFG.gold, 2.6, a * .92, 4, sides);
+
+  // AD（角平分线，虚线）、CE
+  ctx.save(); ctx.setLineDash([11, 9]);
+  seg(g.A, g.D, o.hiAD ? CFG.goldHi : 'rgba(240,192,112,.72)', 2.4, a * .95, o.hiAD ? 16 : 0, adP);
+  seg(g.C, g.E, 'rgba(246,235,208,.72)', 2.2, a * .95, 0, ceP);
+  ctx.restore();
+
+  // 高亮线段
+  for (const s of (o.glowSegs || [])) {
+    seg(s.p, s.q, s.color, s.w || 4.6, a * (s.alpha ?? 1), s.blur || 20, s.prog ?? 1);
+  }
+
+  // 角弧
+  for (const arc of (o.arcs || [])) {
+    arcAngle(arc.V, arc.P, arc.Q, arc.r || 52, arc.color || CFG.gold, a * (arc.alpha ?? .95), arc.prog ?? 1, arc.lw || 2.4);
+    if (arc.label && (arc.prog ?? 1) > .6) {
+      const a1 = Math.atan2(arc.P.y - arc.V.y, arc.P.x - arc.V.x);
+      const a2 = Math.atan2(arc.Q.y - arc.V.y, arc.Q.x - arc.V.x);
+      let d = ((a2 - a1 + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      const mid = a1 + d / 2, rr = (arc.r || 52) + (arc.lr ?? 40);
+      text(arc.label, arc.V.x + Math.cos(mid) * rr, arc.V.y + Math.sin(mid) * rr + 9,
+        { size: 27, color: arc.labelColor || arc.color || CFG.gold, align: 'center', alpha: a * (arc.alpha ?? .95) });
+    }
+  }
+
+  // 相似三角形填充
+  for (const f of (o.fills || [])) {
+    ctx.save(); ctx.globalAlpha = a * (f.alpha ?? .12); ctx.fillStyle = f.color;
+    ctx.beginPath(); ctx.moveTo(f.p[0].x, f.p[0].y);
+    ctx.lineTo(f.p[1].x, f.p[1].y); ctx.lineTo(f.p[2].x, f.p[2].y); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // 点与标签：标签自动避让线段
+  const ppl = smooth(TL.figIn + 2.4, TL.figIn + 3.2, t);
+  const segs = [[g.A, g.B], [g.B, g.C], [g.C, g.A], [g.A, g.D], [g.C, g.E]];
+  if (o.Apr) segs.push([g.C, o.Apr], [g.D, o.Apr]);
+  const pts = [g.A, g.B, g.C, g.D, g.E].concat(o.Apr ? [o.Apr] : []);
+  for (const k of ['A', 'B', 'C', 'D']) {
+    dot(g[k], CFG.goldHi, 5.4, a * ppl, 16);
+    const q = pickLabelPos(g[k], segs.filter(sg => sg[0] !== g[k] && sg[1] !== g[k]), pts);
+    text(k, q.x, q.y + 11, { size: 34, weight: '500', italic: true, color: CFG.cream, align: 'center', alpha: a * ppl });
+  }
+  const ep = smooth(TL.figIn + 3.2, TL.figIn + 3.9, t);
+  dot(g.E, CFG.rose, 4.6, a * ep, 14);
+  const qE = pickLabelPos(g.E, segs.filter(sg => sg[0] !== g.E && sg[1] !== g.E), pts);
+  text('E', qE.x, qE.y + 11, { size: 34, weight: '500', italic: true, color: CFG.rose, align: 'center', alpha: a * ep });
+
+  // 辅助点 K
+  if (o.Apr && o.aprAlpha > 0) {
+    const al = a * o.aprAlpha;
+    dot(o.Apr, CFG.cool, 5.0, al, 16);
+    const u = unit(g.A, o.Apr);
+    text('A′', o.Apr.x + u.x * 34, o.Apr.y + u.y * 34 + 11,
+      { size: 34, weight: '500', italic: true, color: CFG.cool, align: 'center', alpha: al });
+  }
+  ctx.restore();
+}
+
+/* ================================================================ 右侧证明栏 */
+function drawPanel(t, items, fade = 1) {
+  const { x, w, top } = CFG.panel;
+  if (!items) return;
+
+  // 竖线：顶部浓、底部渐隐，避免悬空
+  const lg = ctx.createLinearGradient(0, top - 56, 0, 940);
+  lg.addColorStop(0, 'rgba(240,192,112,.28)');
+  lg.addColorStop(.75, 'rgba(240,192,112,.10)');
+  lg.addColorStop(1, 'rgba(240,192,112,0)');
+  ctx.save(); ctx.strokeStyle = lg; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x - 46, top - 56); ctx.lineTo(x - 46, 940); ctx.stroke(); ctx.restore();
+
+  let y = top;
+  for (const [t0, str, kind] of items) {
+    const p = clamp((t - t0) / .55);
+    if (p <= 0) break;                       // 后续内容尚未出现
+    const al = smooth(0, 1, p) * fade;
+    const slide = (1 - al) * 14;
+
+    if (kind === 'head') {
+      text(str, x, y, { size: 27, weight: '500', color: 'rgba(240,192,112,.92)', alpha: al, ls: 2 });
+      y += 54;
+      ctx.save(); ctx.globalAlpha = al * .5; ctx.strokeStyle = CFG.gold; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y - 26); ctx.lineTo(x + 96, y - 26); ctx.stroke(); ctx.restore();
+      continue;
+    }
+
+    const base = kind === 'key' ? 31 : kind === 'sub' ? 25 : 29;
+    let size = base, lines = [str];
+    // 自动缩字号，尽量一行放完；实在放不下才折行
+    for (const s of [base, base - 2, base - 4, base - 6]) {
+      if (wrap(str, w - 30, s).length === 1) { size = s; lines = [str]; break; }
+      size = s; lines = wrap(str, w - 30, s);
+    }
+    const color = kind === 'key' ? CFG.goldHi : kind === 'sub' ? 'rgba(159,211,232,.82)' : 'rgba(246,235,208,.90)';
+    lines.forEach((ln, i) => {
+      text(ln, x + 12 + slide, y + i * (size + 13),
+        { size, color, alpha: al, weight: kind === 'key' ? '500' : '400', glow: kind === 'key' ? 12 : 0 });
+    });
+    y += lines.length * (size + 13) + (kind === 'key' ? 26 : 20);
+  }
+}
+
+/* ================================================================ 章节标 */
+function drawChrome(t) {
+  // 顶部进度
+  ctx.save();
+  ctx.globalAlpha = .16; ctx.strokeStyle = CFG.gold; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.stroke();
+  ctx.globalAlpha = .55; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * clamp(t / TL.dur), 0); ctx.stroke();
+  ctx.restore();
+
+  if (t < TL.figIn - .2) return;
+  const a = smooth(TL.figIn, TL.figIn + .6, t);
+  text('平面几何 · 旋转型全等', 74, 84, { size: 25, color: 'rgba(240,192,112,.72)', alpha: a, ls: 4 });
+  ctx.save(); ctx.globalAlpha = a * .7; ctx.fillStyle = CFG.gold;
+  ctx.fillRect(48, 62, 3, 26); ctx.restore();
+
+  const chapters = ['题面', '第 (1) 问', '第 (2) 问', '第 (3) 问', '模型家族', '托勒密'];
+  const idx = t >= TL.hook ? 5 : t >= TL.ext ? 4 : t >= TL.q3 ? 3 : t >= TL.q2 ? 2 : t >= TL.q1 ? 1 : 0;
+  text(chapters[idx], W - 76, 84, { size: 25, color: 'rgba(246,235,208,.55)', align: 'right', alpha: a, ls: 3 });
+}
+
+/* ================================================================ 字幕 */
+function drawSubs(t) {
+  let cur = null;
+  for (const [a, b, s] of SUBS) if (t >= a && t <= b) cur = [a, b, s];
+  if (!cur) return;
+  const [a, b, s] = cur;
+  const al = smooth(a, a + .22, t) * (1 - smooth(b - .22, b, t));
+
+  const g = ctx.createLinearGradient(0, 900, 0, H);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.72)');
+  ctx.globalAlpha = al * .9; ctx.fillStyle = g; ctx.fillRect(0, 900, W, H - 900); ctx.globalAlpha = 1;
+
+  const lines = wrap(s, CFG.sub.maxW, CFG.sub.size);
+  lines.forEach((ln, i) => {
+    const y = CFG.sub.y + (i - (lines.length - 1)) * 52;
+    text(ln, W / 2, y, { size: CFG.sub.size, color: CFG.cream, align: 'center', alpha: al, ls: 1.5, glow: 6 });
+  });
+}
+
+/* ================================================================ 场景：图形主段 */
+function drawMain(t) {
+  // 三角形形态：第(3)问开头平滑过渡到满足 AB+AC=2BC 的三角形
+  const m = smooth(TL.morph0, TL.morph1, t);
+  const A = lerp(TRI[0].A, TRI[1].A, m), B = lerp(TRI[0].B, TRI[1].B, m), C = lerp(TRI[0].C, TRI[1].C, m);
+  const rot = lerp(TRI[0].rot, TRI[1].rot, m);
+  const g = buildFigure(A, B, C, rot, smooth(TL.morph0, TL.morph1 + .4, t), t >= TL.q3 - .05);
+
+  let alpha = smooth(TL.figIn, TL.figIn + .8, t) * (1 - smooth(TL.figOut, TL.figOut + 1.0, t));
+  // 章节切换时整体轻微压暗，突出新一层高亮
+  alpha *= t > TL.q1 ? 1 : 1;
+
+  const o = { alpha, arcs: [], glowSegs: [], fills: [] };
+
+  /* ---------- 题面 ---------- */
+  if (t < TL.q1) {
+    o.hiAD = t > 10.4;
+    o.arcs.push({ V: g.A, P: g.B, Q: g.D, r: 46, color: 'rgba(240,192,112,.55)', prog: smooth(12.4, 13.2, t), alpha: .55 });
+    o.arcs.push({ V: g.A, P: g.D, Q: g.C, r: 46, color: 'rgba(240,192,112,.55)', prog: smooth(13.0, 13.8, t), alpha: .55 });
+    o.arcs.push({ V: g.C, P: g.A, Q: g.B, r: 44, color: 'rgba(240,192,112,.35)', prog: smooth(12.8, 13.6, t), alpha: .4 });
+  }
+
+  /* ---------- 第 (1) 问 ---------- */
+  else if (t < TL.q2) {
+    const p1 = smooth(17.9, 18.8, t), p2 = smooth(20.4, 21.4, t), p3 = smooth(21.4, 22.2, t);
+    // ∠ACB 拆成两个 35°
+    o.arcs.push({ V: g.C, P: g.A, Q: g.E, r: 62, color: CFG.cool, prog: p1, label: '35°', lw: 3 });
+    o.arcs.push({ V: g.C, P: g.E, Q: g.B, r: 62, color: CFG.cool, prog: p1, label: '35°', lw: 3 });
+    o.arcs.push({ V: g.B, P: g.A, Q: g.C, r: 54, color: CFG.ink, prog: p1, label: '50°', lw: 2.2 });
+    // ∠BAC 与 ∠BAD
+    o.arcs.push({ V: g.A, P: g.B, Q: g.C, r: 56, color: CFG.gold, prog: p2, label: '60°', lr: 30, lw: 2.4 });
+    o.arcs.push({ V: g.A, P: g.B, Q: g.D, r: 112, color: CFG.goldHi, prog: p3, label: '30°', lr: 46, lw: 3.6 });
+    o.glowSegs.push({ p: g.A, q: g.D, color: 'rgba(255,227,174,.9)', w: 3.6, blur: 22, prog: 1 });
+  }
+
+  /* ---------- 第 (2) 问 ---------- */
+  else if (t < TL.q3) {
+    const bdOn = smooth(25.9, 26.6, t);
+    const cdOn = smooth(36.9, 37.7, t);
+    o.glowSegs.push({ p: g.B, q: g.D, color: CFG.cool, w: 4.2, blur: 18, prog: bdOn, alpha: .95 });
+    o.glowSegs.push({ p: g.D, q: g.C, color: CFG.cool, w: 4.2, blur: 18, prog: bdOn, alpha: .95 });
+    o.glowSegs.push({ p: g.C, q: g.D, color: CFG.rose, w: 5.6, blur: 26, prog: cdOn });
+    o.glowSegs.push({ p: g.D, q: g.E, color: CFG.rose, w: 5.6, blur: 26, prog: cdOn });
+
+    o.arcs.push({ V: g.D, P: g.A, Q: g.C, r: 66, color: CFG.ink, prog: smooth(28.3, 29.2, t), label: '50°', lw: 2.2 });
+    o.arcs.push({ V: g.C, P: g.D, Q: g.E, r: 56, color: CFG.gold, prog: smooth(30.9, 31.8, t), label: '65°', lw: 2.6 });
+    o.arcs.push({ V: g.E, P: g.D, Q: g.C, r: 46, color: CFG.goldHi, prog: smooth(33.7, 34.7, t), label: '65°', lw: 2.6 });
+    // 等弧标记
+    const arcMk = smooth(26.2, 27.0, t);
+    o.arcs.push({ V: { x: g.cx, y: g.cy }, P: g.D, Q: g.B, r: g.R + 16, color: CFG.cool, prog: arcMk, alpha: .20, lw: 3.4 });
+    o.arcs.push({ V: { x: g.cx, y: g.cy }, P: g.C, Q: g.D, r: g.R + 16, color: CFG.cool, prog: arcMk, alpha: .20, lw: 3.4 });
+  }
+
+  /* ---------- 第 (3) 问 ---------- */
+  else if (t < TL.ext) {
+    const Apr = g.Apr;
+    o.Apr = Apr;
+    const ar = smooth(43.6, 44.4, t);        // 旋转弧与 A' 出现
+    o.aprAlpha = smooth(44.3, 45.2, t);
+
+    // 旋转示意：D 处的小弧 + 箭头（B 转到 C）
+    if (ar > 0) {
+      const a1 = Math.atan2(g.B.y - g.D.y, g.B.x - g.D.x);
+      let a2 = Math.atan2(g.C.y - g.D.y, g.C.x - g.D.x);
+      let dd = ((a2 - a1 + Math.PI) % TAU + TAU) % TAU - Math.PI;
+      const rr = 74, ae = a1 + dd * ar;
+      ctx.save();
+      ctx.globalAlpha = alpha * ar * .7;
+      ctx.strokeStyle = CFG.cool; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(g.D.x, g.D.y, rr, a1, ae, dd < 0); ctx.stroke();
+      // 箭头
+      const tip = { x: g.D.x + Math.cos(ae) * rr, y: g.D.y + Math.sin(ae) * rr };
+      const tg = { x: -Math.sin(ae) * Math.sign(dd), y: Math.cos(ae) * Math.sign(dd) };
+      ctx.fillStyle = CFG.cool;
+      ctx.beginPath();
+      ctx.moveTo(tip.x + tg.x * 10, tip.y + tg.y * 10);
+      ctx.lineTo(tip.x - tg.y * 6 - tg.x * 6, tip.y + tg.x * 6 - tg.y * 6);
+      ctx.lineTo(tip.x + tg.y * 6 - tg.x * 6, tip.y - tg.x * 6 - tg.y * 6);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // A 绕 D 转到 A'
+    if (o.aprAlpha > 0) {
+      seg(g.A, Apr, 'rgba(159,211,232,.55)', 1.8, alpha * o.aprAlpha * .8, 0, 1);
+      seg(g.D, Apr, 'rgba(159,211,232,.5)', 1.8, alpha * o.aprAlpha * .7, 0, 1);
+      seg(g.C, Apr, CFG.cool, 3.2, alpha * o.aprAlpha, 14, 1);
+    }
+
+    // 两组全等三角形
+    const f1 = smooth(45.9, 46.7, t) * (1 - smooth(47.9, 48.5, t));
+    const f2 = smooth(49.6, 50.4, t) * (1 - smooth(51.2, 51.9, t));
+    o.fills.push({ p: [g.D, g.B, g.A], color: CFG.gold, alpha: .11 * f1 });
+    o.fills.push({ p: [g.D, g.C, Apr], color: CFG.cool, alpha: .13 * f1 });
+    o.fills.push({ p: [g.D, g.A, Apr], color: CFG.gold, alpha: .10 * f2 });
+    o.fills.push({ p: [g.B, g.D, g.C], color: CFG.cool, alpha: .12 * f2 });
+
+    // AA' = AB + AC = 2BC：整条 A—C—A'
+    const lineOn = smooth(47.9, 48.7, t);
+    o.glowSegs.push({ p: g.A, q: g.C, color: 'rgba(255,227,174,.9)', w: 3.0, blur: 12, prog: lineOn });
+    o.glowSegs.push({ p: g.C, q: Apr, color: CFG.cool, w: 3.0, blur: 14, prog: lineOn });
+
+    // 结论段：AD 与 CD 的 2 : 1
+    const rel = smooth(51.6, 52.6, t);
+    o.glowSegs.push({ p: g.A, q: g.D, color: CFG.rose, w: 3.6, blur: 20, prog: rel });
+    o.glowSegs.push({ p: g.C, q: g.D, color: CFG.rose, w: 5.0, blur: 24, prog: rel });
+    o.glowSegs.push({ p: g.E, q: g.A, color: CFG.rose, w: 4.6, blur: 22, prog: smooth(53.2, 54.0, t) });
+
+    // 顶角相同：在 B、C 处标出 180°−∠A 的等腰顶角
+    o.arcs.push({ V: g.B, P: g.D, Q: g.C, r: 40, color: CFG.cool, prog: smooth(49.7, 50.5, t), alpha: .75, lw: 2.2 });
+    o.arcs.push({ V: g.C, P: g.D, Q: Apr, r: 40, color: CFG.cool, prog: smooth(49.8, 50.6, t), alpha: .75, lw: 2.2 });
+    o.arcs.push({ V: g.A, P: g.B, Q: g.D, r: 40, color: CFG.cool, prog: smooth(46.0, 46.8, t), alpha: .7, lw: 2.2 });
+    o.arcs.push({ V: g.C, P: g.B, Q: g.D, r: 40, color: CFG.cool, prog: smooth(48.0, 48.8, t), alpha: .7, lw: 2.2 });
+  }
+
+  drawFigure(t, g, o);
+
+  // 面板
+  let items = null, fade = 1;
+  if (t < TL.q1) { items = PANEL.given; fade = 1 - smooth(14.7, 15.15, t); }
+  else if (t < TL.q2) items = PANEL.q1;
+  else if (t < TL.q3) items = PANEL.q2;
+  else if (t < TL.ext) items = PANEL.q3;
+  if (items && fade > .01) drawPanel(t, items, fade);
+
+  // 第(3)问换三角形时的提示
+  const swap = smooth(41.4, 42.2, t) * (1 - smooth(45.0, 45.8, t));
+  if (swap > .01) {
+    text('本问的三角形满足 AB＋AC＝2BC', CFG.panel.x, 836,
+      { size: 21, color: 'rgba(159,211,232,.72)', alpha: swap, ls: 1 });
+    text('∠A＝55°，∠B≈85°，∠C≈40°', CFG.panel.x, 870,
+      { size: 21, color: 'rgba(159,211,232,.55)', alpha: swap, ls: 1 });
+  }
+}
+
+/* ================================================================ 场景：模型家族 */
+const CARDS = [
+  { t: '手拉手', s: '共顶点双等腰', d: '绕公共顶点旋转，两组等边同时搬运',
+    icon: c => {
+      c.moveTo(-44, 30); c.lineTo(0, -40); c.lineTo(-4, 30); c.closePath();
+      c.moveTo(4, 30); c.lineTo(0, -40); c.lineTo(44, 30); c.closePath();
+      c.moveTo(-4, 30); c.lineTo(4, 30);
+    } },
+  { t: '半角模型', s: '正方形内含 45°', d: '把半个角的两边旋转拼到一条线上',
+    icon: c => { c.rect(-40, -40, 80, 80); c.moveTo(-40, 40); c.lineTo(0, 0); c.lineTo(40, 40); } },
+  { t: '费马点', s: '绕顶点转 60°', d: '三条距离之和最短，靠旋转造全等',
+    icon: c => { c.moveTo(0, -42); c.lineTo(38, 30); c.lineTo(-38, 30); c.closePath(); c.moveTo(0, -42); c.lineTo(0, 24); } },
+  { t: '托勒密', s: '圆内接四边形', d: '旋转造相似，把两条对角线连起来',
+    icon: c => {
+      c.moveTo(0, -42); c.arc(0, 0, 42, -Math.PI / 2, Math.PI * 1.5);
+      c.moveTo(-29, -30); c.lineTo(33, -26); c.lineTo(30, 29); c.lineTo(-33, 24); c.closePath();
+      c.moveTo(-29, -30); c.lineTo(30, 29); c.moveTo(33, -26); c.lineTo(-33, 24);
+    } },
+];
+
+function drawExtension(t) {
+  const a0 = smooth(TL.ext + .2, TL.ext + .9, t);
+  if (a0 <= 0) return;
+  const out = 1 - smooth(TL.hook - .1, TL.hook + .5, t);
+
+  text('同一招的四个化身', 120, 190, { size: 44, weight: '500', color: CFG.cream, alpha: a0 * out, ls: 3 });
+  text('ROTATION  ·  CONGRUENCE  ·  FAMILY', 122, 236, { size: 19, color: 'rgba(240,192,112,.5)', alpha: a0 * out, ls: 6 });
+
+  CARDS.forEach((c, i) => {
+    const p = smooth(TL.ext + .4 + i * .22, TL.ext + 1.2 + i * .22, t) * out;
+    if (p <= 0) return;
+    const x = 120 + i * 430, y = 330 + (1 - p) * 26, w = 390, h = 330;
+    ctx.save();
+    ctx.globalAlpha = p;
+    const gr = ctx.createLinearGradient(x, y, x + w, y + h);
+    gr.addColorStop(0, 'rgba(240,192,112,.09)'); gr.addColorStop(1, 'rgba(240,192,112,.02)');
+    ctx.fillStyle = gr;
+    ctx.strokeStyle = 'rgba(240,192,112,.28)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 10); ctx.fill(); ctx.stroke();
+
+    ctx.save(); ctx.translate(x + w / 2, y + 108);
+    ctx.strokeStyle = 'rgba(255,227,174,.72)'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.beginPath(); c.icon(ctx); ctx.stroke(); ctx.restore();
+
+    text(c.t, x + 32, y + 228, { size: 34, weight: '500', color: CFG.goldHi, alpha: p });
+    text(c.s, x + 33, y + 264, { size: 21, color: 'rgba(159,211,232,.85)', alpha: p, ls: 1 });
+    wrap(c.d, w - 56, 20).forEach((ln, k) =>
+      text(ln, x + 33, y + 300 + k * 28, { size: 20, color: 'rgba(246,235,208,.62)', alpha: p }));
+    ctx.restore();
+  });
+
+  // 小结论
+  const pc = smooth(TL.ext + 1.6, TL.ext + 2.4, t) * out;
+  if (pc > 0) {
+    ctx.save(); ctx.globalAlpha = pc * .5; ctx.strokeStyle = CFG.gold; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(120, 756); ctx.lineTo(1800, 756); ctx.stroke(); ctx.restore();
+    text('识别信号', 120, 812, { size: 22, color: 'rgba(240,192,112,.7)', alpha: pc, ls: 3 });
+    text('看到共顶点 ＋ 两组等线段，先问一句：绕哪个点转？', 236, 812,
+      { size: 33, color: CFG.goldHi, alpha: pc, glow: 10 });
+  }
+}
+
+/* ================================================================ 场景：钩子 */
+function drawHook(t) {
+  const a = smooth(TL.hook + .1, TL.hook + .9, t);
+  if (a <= 0) return;
+
+  text('第 (3) 问里那次旋转，其实藏着一条定理', W / 2, 336, { size: 30, color: 'rgba(159,211,232,.85)', align: 'center', alpha: a, ls: 3 });
+  text('AD · BC ＝ AB · CD ＋ AC · BD', W / 2, 462,
+    { size: 76, weight: '500', color: CFG.goldHi, align: 'center', alpha: a, ls: 2, glow: 26 });
+
+  const a2 = smooth(TL.hook + 1.0, TL.hook + 1.8, t);
+  ctx.save(); ctx.globalAlpha = a2 * .55; ctx.strokeStyle = CFG.gold; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 470, 524); ctx.lineTo(W / 2 + 470, 524); ctx.stroke(); ctx.restore();
+
+  text('对任意圆内接四边形都成立 —— 它叫托勒密定理', W / 2, 600,
+    { size: 40, color: CFG.cream, align: 'center', alpha: a2, ls: 2 });
+  text('PTOLEMY  ·  托勒密定理', W / 2, 660,
+    { size: 22, color: 'rgba(240,192,112,.65)', align: 'center', alpha: a2, ls: 8 });
+
+  const a3 = smooth(TL.hook + 2.0, TL.hook + 2.8, t);
+  text('AA′ ＝ AB ＋ AC 这一步，写成乘积就是它；本题只是 CD ＝ BD 的特例', W / 2, 772,
+    { size: 30, color: CFG.rose, align: 'center', alpha: a3, ls: .5 });
+
+
+}
+
+/* ================================================================ 主绘制 */
+function draw(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  drawBackground(t);
+  drawTitle(t);
+
+  if (t >= TL.figIn) drawMain(t);
+  if (t >= TL.ext) drawExtension(t);
+  if (t >= TL.hook) drawHook(t);
+
+  drawChrome(t);
+  drawSubs(t);
+}
+
+/* ================================================================ 播放器 */
+const qs = new URLSearchParams(location.search);
+if (qs.has('export')) document.body.classList.add('export');
+let FREEZE = qs.has('t') ? parseFloat(qs.get('t')) : null;
+let t0 = performance.now(), paused = FREEZE !== null, offset = 0;
+
+/* ---------------- 进度条 ---------------- */
+const trackEl = document.getElementById('track');
+const fillEl  = document.getElementById('fill');
+const knobEl  = document.getElementById('knob');
+const tcEl    = document.getElementById('tc');
+const playEl  = document.getElementById('play');
+const icPlay  = document.getElementById('ic-play');
+const icPause = document.getElementById('ic-pause');
+
+let dragging = false, resumeAfterDrag = false, lastSec = -1;
+
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function fmtTime(v) {
+  const m = Math.floor(v / 60), sec = Math.floor(v % 60);
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function paint(v, force) {
+  const p = clamp01(v / TL.dur);
+  fillEl.style.width = (p * 100) + '%';
+  knobEl.style.left = (p * 100) + '%';
+  const sec = Math.floor(v);
+  if (sec !== lastSec || force) {
+    tcEl.textContent = fmtTime(v) + ' / ' + fmtTime(TL.dur);
+    trackEl.setAttribute('aria-valuenow', sec);
+    trackEl.setAttribute('aria-valuetext', fmtTime(v));
+    lastSec = sec;
+  }
+}
+
+function syncIcon() {
+  icPlay.style.display  = paused ? 'block' : 'none';
+  icPause.style.display = paused ? 'none'  : 'block';
+  playEl.setAttribute('aria-label', paused ? '播放' : '暂停');
+}
+
+function ratioFrom(e) {
+  const r = trackEl.getBoundingClientRect();
+  return clamp01((e.clientX - r.left) / Math.max(1, r.width));
+}
+
+function seekTo(v) {
+  offset = Math.max(0, Math.min(TL.dur, v));
+  // 播放中拖动/跳转时同步时间基准，否则下一帧会被主循环的推进覆盖回去
+  if (!paused && !dragging) t0 = performance.now() - offset * 1000;
+  draw(offset);
+  paint(offset, true);
+}
+
+function endDrag() {
+  if (!dragging) return;
+  dragging = false;
+  trackEl.classList.remove('dragging');
+  if (resumeAfterDrag && offset < TL.dur) {
+    paused = false; t0 = performance.now() - offset * 1000;
+  }
+  syncIcon();
+}
+
+trackEl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  dragging = true;
+  resumeAfterDrag = !paused;
+  paused = true; syncIcon();
+  trackEl.classList.add('dragging');
+  try { trackEl.setPointerCapture(e.pointerId); } catch (_) {}
+  FREEZE = null;
+  seekTo(ratioFrom(e) * TL.dur);
+});
+trackEl.addEventListener('pointermove', e => {
+  if (dragging) seekTo(ratioFrom(e) * TL.dur);
+});
+trackEl.addEventListener('pointerup', endDrag);
+trackEl.addEventListener('pointercancel', endDrag);
+trackEl.addEventListener('lostpointercapture', endDrag);
+
+playEl.addEventListener('click', () => {
+  FREEZE = null;
+  if (paused) {
+    if (offset >= TL.dur - .02) offset = 0;
+    offset = Math.min(offset, TL.dur);
+    t0 = performance.now() - offset * 1000;
+    paused = false;
+    syncIcon();
+  } else {
+    paused = true;
+    syncIcon();
+  }
+});
+
+// 键盘：聚焦进度条时用原生 aria 语义微调
+trackEl.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); seekTo(offset + (e.shiftKey ? 5 : 1)); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowDown') { e.preventDefault(); seekTo(offset - (e.shiftKey ? 5 : 1)); }
+  if (e.key === 'Home') { e.preventDefault(); seekTo(0); }
+  if (e.key === 'End')  { e.preventDefault(); seekTo(TL.dur); }
+});
+
+/* ---------------- 主循环 ---------------- */
+function frame(now) {
+  if (!paused && !dragging) {
+    offset = (now - t0) / 1000;
+    if (offset >= TL.dur) { offset = TL.dur; paused = true; syncIcon(); }
+  }
+  draw(Math.min(offset, TL.dur));
+  paint(offset, false);
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('keydown', e => {
+  if (e.target === trackEl) return;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    FREEZE = null;
+    if (paused) { if (offset >= TL.dur - .02) offset = 0; t0 = performance.now() - offset * 1000; }
+    else paused = true;
+    syncIcon();
+  }
+  if (e.code === 'ArrowRight') seekTo(offset + .5);
+  if (e.code === 'ArrowLeft')  seekTo(offset - .5);
+  if (e.key === 'r' || e.key === 'R') { seekTo(0); t0 = performance.now() - offset * 1000; }
+});
+
+window.__seek = v => seekTo(v);
+
+/* ---------------- 竖屏提示 ---------------- */
+const rotateEl = document.getElementById('rotate');
+rotateEl.hidden = false;
+rotateEl.addEventListener('click', async () => {
+  rotateEl.style.opacity = 0;
+  setTimeout(() => { rotateEl.style.display = 'none'; }, 480);
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch (_) {}
+});
+
+/* ---------------- 启动 ---------------- */
+document.fonts.ready.then(() => {
+  if (FREEZE !== null) {
+    offset = Math.max(0, Math.min(TL.dur, FREEZE));
+    draw(offset);
+    paint(offset, true);
+  } else {
+    draw(0);
+    paint(0, true);
+  }
+  syncIcon();
+  requestAnimationFrame(frame);
+  window.__READY__ = true;
+  if (FREEZE !== null) document.title = `旋转型全等 @ ${FREEZE}s`;
+});
+</script>
+</body>
+</html>
