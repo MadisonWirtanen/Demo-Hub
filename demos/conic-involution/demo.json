@@ -1,0 +1,12 @@
+{
+  "id": "conic-involution",
+  "name": "对合 · 圆锥曲线里的一对点",
+  "description": "用对合（involution）统一处理圆锥曲线中斜率之和、斜率之积为定值的问题：交互演示、完整证明与高考真题。",
+  "slug": "conic-involution",
+  "entry": "index.html",
+  "type": "static",
+  "created_at": "2026-12-16",
+  "updated_at": "2026-12-16",
+  "tags": ["数学", "圆锥曲线", "对合", "交互演示"],
+  "status": "published"
+}

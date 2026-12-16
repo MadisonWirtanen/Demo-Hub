@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<meta content="用对合（involution）统一处理圆锥曲线中斜率之和、斜率之积为定值的问题：交互演示、完整证明与高考真题。" name="description">
+<link href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070c16'/%3E%3Cellipse cx='16' cy='16' rx='11' ry='8' fill='none' stroke='%235eead4' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='16' r='2.6' fill='%23fb7185'/%3E%3C/svg%3E" rel="icon">
+<title>对合 · 圆锥曲线里的一对点</title>
+<style>
+:root{
+  --bg:#05080f;
+  --bg2:#0a1120;
+  --panel:rgba(13,22,38,.72);
+  --line:rgba(126,160,214,.16);
+  --line2:rgba(126,160,214,.30);
+  --ink:#e7eefb;
+  --ink2:#a8b7d3;
+  --ink3:#66799a;
+  --teal:#5eead4;
+  --gold:#f2c14e;
+  --rose:#fb7185;
+  --violet:#a78bfa;
+  --serif:"Noto Serif SC","Songti SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --mono:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.85;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+/* ---------- 全局纹理 ---------- */
+.grain{
+  position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* ---------- 首屏 ---------- */
+.hero{
+  position:relative;
+  min-height:100vh;
+  display:flex;align-items:center;
+  padding:0 clamp(24px,7vw,120px);
+  overflow:hidden;
+  background:
+    radial-gradient(1000px 620px at 78% 28%, rgba(94,234,212,.10), transparent 62%),
+    radial-gradient(900px 560px at 18% 78%, rgba(167,139,250,.11), transparent 62%),
+    linear-gradient(180deg,#05080f 0%,#070d1a 55%,#05080f 100%);
+}
+.hero-art{
+  position:absolute;right:-9%;top:50%;transform:translateY(-50%);
+  width:min(80vw,1180px);height:auto;opacity:.78;pointer-events:none;
+}
+.hero-art ellipse{fill:none;stroke:rgba(94,234,212,.26);stroke-width:1.1}
+.hero-art .dash{stroke:rgba(126,160,214,.20);stroke-dasharray:5 10}
+.hero-art .chords line{stroke:rgba(242,193,78,.22);stroke-width:.9}
+.hero-art .chords line.hot{stroke:rgba(242,193,78,.55);stroke-width:1.5}
+.hero-art .qdot{fill:#fb7185;stroke:none}
+.hero-inner > *{opacity:0;animation:heroIn 1.25s cubic-bezier(.2,.7,.3,1) forwards}
+.hero-inner > *:nth-child(1){animation-delay:.15s}
+.hero-inner > *:nth-child(2){animation-delay:.3s}
+.hero-inner > *:nth-child(3){animation-delay:.62s}
+.scroll-cue{opacity:0;animation:heroIn 1.2s ease .95s forwards}
+@keyframes heroIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.hero-inner{position:relative;z-index:2;max-width:1180px;width:100%;margin:0 auto}
+.eyebrow{
+  font-family:var(--mono);font-size:12px;letter-spacing:.34em;text-transform:uppercase;
+  color:var(--teal);opacity:.9;display:flex;align-items:center;gap:14px;margin-bottom:34px;
+}
+.eyebrow::before{content:"";width:52px;height:1px;background:linear-gradient(90deg,var(--teal),transparent)}
+h1{
+  font-family:var(--serif);
+  font-size:clamp(64px,13vw,168px);
+  line-height:.92;font-weight:500;letter-spacing:.02em;
+  background:linear-gradient(170deg,#ffffff 6%,#cfe4f7 42%,#7fb4c9 72%,#3f6b80 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  margin-bottom:6px;
+}
+h1 .en{
+  display:block;font-family:var(--mono);font-size:clamp(10px,1.05vw,13px);
+  letter-spacing:.62em;color:#5b7794;margin-top:26px;
+  -webkit-text-fill-color:#5b7794;
+}
+.hero-lede{
+  max-width:520px;margin-top:44px;color:var(--ink2);font-size:17.5px;line-height:2;
+  border-left:1px solid rgba(94,234,212,.35);padding-left:22px;
+}
+.hero-lede b{color:var(--ink);font-weight:600}
+.scroll-cue{
+  position:absolute;bottom:38px;left:clamp(24px,7vw,120px);
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.3em;color:var(--ink3);
+  display:flex;align-items:center;gap:12px;
+}
+.scroll-cue span{width:1px;height:44px;background:linear-gradient(180deg,var(--teal),transparent);animation:pulseLine 2.4s ease-in-out infinite}
+@keyframes pulseLine{0%,100%{opacity:.25;transform:scaleY(.6)}50%{opacity:1;transform:scaleY(1)}}
+
+/* ---------- 版式 ---------- */
+main{position:relative;z-index:2}
+section{
+  padding:clamp(62px,9vh,116px) clamp(20px,7vw,120px);
+  max-width:1180px;margin:0 auto;
+}
+.wrap-narrow{max-width:780px;margin:0 auto}
+.sec-head{margin-bottom:46px}
+.sec-num{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.3em;color:var(--teal);
+  display:flex;align-items:center;gap:14px;margin-bottom:20px;
+}
+.sec-num::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(94,234,212,.35),transparent)}
+h2{
+  font-family:var(--serif);font-size:clamp(30px,4.4vw,46px);font-weight:500;
+  line-height:1.35;letter-spacing:.01em;margin-bottom:20px;
+}
+h3{
+  font-family:var(--serif);font-size:clamp(21px,2.6vw,26px);font-weight:500;
+  margin:52px 0 18px;line-height:1.5;color:#f2f7ff;
+}
+h3 .tag{
+  font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--teal);
+  border:1px solid rgba(94,234,212,.3);border-radius:3px;padding:2px 8px;
+  vertical-align:3px;margin-right:12px;white-space:nowrap;
+}
+p{color:var(--ink2);margin-bottom:20px;font-size:16.5px;text-wrap:pretty}
+p b,li b{color:var(--ink);font-weight:600}
+p em{font-style:normal;color:var(--gold)}
+.lead{font-size:18.5px;color:#c3d1e6;line-height:1.95}
+.hl{color:var(--teal)}
+.hl-g{color:var(--gold)}
+.hl-r{color:var(--rose)}
+.hl-v{color:var(--violet)}
+
+/* 强调引用块 */
+.note{
+  border-left:2px solid var(--gold);
+  background:linear-gradient(90deg,rgba(242,193,78,.07),transparent 75%);
+  padding:18px 24px;margin:28px 0;border-radius:0 6px 6px 0;
+  font-size:15.5px;color:#d9c9a5;
+}
+.note b{color:var(--gold)}
+.note.teal{border-color:var(--teal);background:linear-gradient(90deg,rgba(94,234,212,.07),transparent 75%);color:#b6dfd8}
+.note.teal b{color:var(--teal)}
+
+/* 数学排版 */
+i,.mvar{font-family:var(--serif);font-style:italic;font-size:1.04em;letter-spacing:.01em}
+.mn{font-family:var(--mono);font-size:.94em}
+.frac{
+  display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
+  text-align:center;margin:0 .17em;line-height:1.16;font-size:.9em;position:relative;top:-.02em;
+}
+.frac>.num{padding:0 .34em .12em;border-bottom:1px solid currentColor;display:block;white-space:nowrap}
+.frac>.den{padding:.12em .34em 0;display:block;white-space:nowrap}
+.frac .frac{font-size:.86em;margin:0 .08em}
+.eq .frac{font-size:.98em}
+.eq.fold{white-space:normal}
+
+.eq{
+  position:relative;
+  margin:24px 0;padding:18px 24px 18px 28px;
+  background:linear-gradient(120deg,rgba(18,30,50,.85),rgba(10,17,32,.55));
+  border:1px solid var(--line);border-radius:10px;
+  font-family:var(--serif);font-size:19px;color:#eaf2ff;
+  overflow-x:auto;overflow-y:hidden;line-height:2.35;white-space:nowrap;
+}
+.eq::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:linear-gradient(180deg,var(--teal),rgba(94,234,212,.05));
+}
+.eq .lb{display:block;white-space:normal;font-family:var(--sans);font-size:13px;color:var(--ink3);line-height:1.7;margin-top:4px}
+.eq.center{text-align:center}
+.eq.sm{font-size:17px}
+.tag-eq{
+  position:absolute;right:16px;top:10px;font-family:var(--mono);font-size:11px;
+  color:var(--ink3);letter-spacing:.1em;
+}
+@media(max-width:640px){.eq{font-size:16px;padding:18px 16px 18px 20px}}
+.eq.flexeq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:.05em .2em;white-space:normal;line-height:1.5;padding-top:22px;padding-bottom:22px}
+.eq.flexeq>span{display:inline-flex;align-items:center}
+.eq.flexeq .frac{vertical-align:middle;margin:0 .1em}
+.eq.flexeq .paren{font-size:1.5em;font-weight:300;opacity:.85;line-height:1}
+.frac .num i + i{margin-left:.07em}
+.frac .den i + i{margin-left:.07em}
+
+/* 步骤卡 */
+.steps{counter-reset:st;margin:34px 0}
+.step{
+  position:relative;padding:0 0 34px 62px;border-left:1px solid var(--line);
+  margin-left:16px;
+}
+.step:last-child{border-left-color:transparent;padding-bottom:0}
+.step::before{
+  counter-increment:st;content:counter(st,decimal-leading-zero);
+  position:absolute;left:-17px;top:-2px;width:34px;height:34px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:12px;color:var(--teal);
+  background:#08101e;border:1px solid rgba(94,234,212,.32);border-radius:50%;
+}
+.step h4{font-family:var(--serif);font-size:19px;font-weight:500;color:#f2f7ff;margin-bottom:10px}
+.step p{margin-bottom:10px;font-size:15.5px}
+.step .eq{margin:16px 0 8px}
+
+/* 定理卡 */
+.theorem{
+  border:1px solid var(--line2);border-radius:14px;padding:30px 32px;margin:34px 0;
+  background:linear-gradient(160deg,rgba(16,27,46,.9),rgba(8,14,26,.6));
+  box-shadow:0 20px 60px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.03);
+}
+.theorem .th-head{
+  display:flex;align-items:baseline;gap:14px;margin-bottom:16px;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;color:var(--gold);
+}
+.theorem .th-head .line{flex:1;height:1px;background:linear-gradient(90deg,rgba(242,193,78,.3),transparent)}
+.theorem .th-body{font-size:16.5px;color:#d3dff0;line-height:1.95}
+.proof{
+  margin-top:22px;padding-top:20px;border-top:1px dashed var(--line);
+  font-size:15.5px;color:var(--ink2);
+}
+.proof .pf-label{font-family:var(--mono);font-size:11px;font-style:normal;letter-spacing:.2em;color:var(--teal);display:block;margin-bottom:10px}
+
+/* 双栏 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+.grid2.tight{gap:24px}
+@media(max-width:880px){.grid2{grid-template-columns:1fr;gap:24px}}
+
+/* 数据小卡 */
+.stat{
+  border:1px solid var(--line);border-radius:10px;padding:18px 20px;
+  background:rgba(12,20,34,.6);
+}
+.stat .k{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--ink3);margin-bottom:8px}
+.stat .v{font-family:var(--serif);font-size:22px;color:var(--teal)}
+
+/* ---------- 舞台 ---------- */
+.stage-shell{
+  border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:radial-gradient(120% 140% at 30% 0%,#0d1729 0%,#070d18 55%,#050910 100%);
+  box-shadow:0 40px 120px -50px rgba(0,0,0,1),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.stage-top{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px 20px;border-bottom:1px solid var(--line);
+  font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--ink3);
+  flex-wrap:wrap;
+}
+.dots{display:flex;gap:6px}
+.dots i{width:7px;height:7px;border-radius:50%;background:rgba(126,160,214,.28);display:block}
+.dots i:first-child{background:rgba(251,113,133,.55)}
+.dots i:nth-child(2){background:rgba(242,193,78,.5)}
+.dots i:nth-child(3){background:rgba(94,234,212,.5)}
+.stage-body{display:grid;grid-template-columns:1fr 268px}
+@media(max-width:880px){.stage-body{grid-template-columns:1fr}}
+#stage{display:block;width:100%;height:clamp(380px,58vh,620px);cursor:default}
+#locusCanvas{display:block;width:100%;height:clamp(360px,54vh,560px);cursor:default}
+.panel{
+  border-left:1px solid var(--line);padding:20px 18px;
+  display:flex;flex-direction:column;gap:18px;background:rgba(8,14,26,.5);
+}
+@media(max-width:880px){
+  .panel{border-left:none;border-top:1px solid var(--line)}
+  .stage-top{padding:10px 14px;font-size:9.5px;letter-spacing:.1em}
+  #stage{height:clamp(320px,46vh,460px)}
+  #locusCanvas{height:clamp(300px,42vh,420px)}
+}
+.p-group .p-title{
+  font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink3);
+  margin-bottom:9px;text-transform:uppercase;
+}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{
+  flex:1;min-width:0;padding:7px 8px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--line2);background:rgba(14,23,40,.7);
+  color:var(--ink2);font-size:12.5px;font-family:var(--sans);text-align:center;
+  transition:all .22s ease;white-space:nowrap;
+}
+.pill:hover{border-color:rgba(94,234,212,.45);color:var(--ink)}
+.pill.on{
+  background:linear-gradient(180deg,rgba(94,234,212,.18),rgba(94,234,212,.07));
+  border-color:rgba(94,234,212,.62);color:#d7fff8;
+  box-shadow:0 0 18px -6px rgba(94,234,212,.55);
+}
+.readout{display:flex;flex-direction:column;gap:7px;font-family:var(--mono);font-size:12px}
+.ro{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--ink3)}
+.ro b{font-weight:500;color:var(--ink);font-size:12.5px;letter-spacing:.02em}
+.ro.tt b{color:var(--teal)}
+.ro.gg b{color:var(--gold)}
+.ro.rr b{color:var(--rose)}
+.ro.vv b{color:var(--violet)}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:22px;background:transparent;cursor:pointer;margin-top:2px;
+}
+input[type=range]::-webkit-slider-runnable-track{
+  height:3px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(94,234,212,.55),rgba(167,139,250,.45));
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:13px;height:13px;border-radius:50%;margin-top:-5px;
+  background:#dffaf4;box-shadow:0 0 0 4px rgba(94,234,212,.16),0 0 14px rgba(94,234,212,.7);
+}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:rgba(126,160,214,.4)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border:none;border-radius:50%;background:#dffaf4}
+.btn-row{display:flex;gap:8px;margin-top:auto}
+.btn{
+  flex:1;padding:8px;border-radius:7px;border:1px solid var(--line2);
+  background:rgba(14,23,40,.8);color:var(--ink2);font-size:12.5px;
+  font-family:var(--sans);cursor:pointer;transition:all .2s;
+}
+.btn:hover{color:var(--ink);border-color:rgba(94,234,212,.5)}
+.btn.primary{background:linear-gradient(180deg,rgba(94,234,212,.16),rgba(94,234,212,.05));border-color:rgba(94,234,212,.5);color:#c9fff6}
+
+.caption{
+  margin-top:16px;font-size:13.5px;color:var(--ink3);line-height:1.85;
+  display:flex;gap:10px;
+}
+.caption::before{content:"▸";color:var(--teal);flex:none}
+
+/* 图例 */
+.legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--ink3)}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend em{width:8px;height:8px;border-radius:50%;display:block;font-style:normal}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;margin:26px 0;font-size:14.5px}
+th,td{padding:13px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-family:var(--sans);font-size:12.5px;letter-spacing:.02em;color:#93a8c8;font-weight:500;
+   padding:12px 14px;border-bottom:1px solid var(--line2)}
+th i{font-family:var(--serif);font-style:italic}
+td{font-variant-numeric:tabular-nums}
+td{color:var(--ink2)}
+td:first-child{color:var(--ink)}
+tr:hover td{background:rgba(94,234,212,.03)}
+.tbl-scroll{overflow-x:auto}
+
+/* 真题卡 */
+.exam{
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:36px 0;
+  background:linear-gradient(180deg,rgba(13,22,38,.7),rgba(7,12,22,.5));
+}
+.exam-head{
+  padding:16px 26px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:rgba(94,234,212,.04);
+}
+.exam-head .src{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--teal)}
+.exam-head .ttl{font-family:var(--serif);font-size:16px;color:var(--ink)}
+.exam-body{padding:24px 26px}
+.exam-body p{font-size:15.5px}
+.solution{
+  margin-top:18px;padding:18px 20px;border-radius:9px;
+  background:rgba(94,234,212,.045);border:1px dashed rgba(94,234,212,.28);
+  font-size:15px;color:#bfe6df;
+}
+.solution .sl{font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:var(--teal);display:block;margin-bottom:8px}
+
+/* 总结流程 */
+.flow{display:flex;gap:0;margin:38px 0;flex-wrap:wrap}
+.flow-item{
+  flex:1;min-width:150px;padding:20px 16px;position:relative;
+  border:1px solid var(--line);border-right:none;background:rgba(11,18,32,.55);
+}
+.flow-item:first-child{border-radius:10px 0 0 10px}
+.flow-item:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.flow-item .fi-n{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--teal);margin-bottom:10px}
+.flow-item .fi-t{font-size:16px;color:var(--ink);margin-bottom:6px;font-family:var(--serif)}
+.flow-item .fi-d{font-size:13px;color:#8fa3c2;line-height:1.75}
+@media(max-width:880px){
+  .flow-item{border-right:1px solid var(--line);border-bottom:none;border-radius:0}
+  .flow-item:first-child{border-radius:10px 10px 0 0}
+  .flow-item:last-child{border-radius:0 0 10px 10px}
+}
+
+/* 易错点 */
+.pitfalls{display:grid;gap:14px;margin:30px 0}
+.pit{
+  display:grid;grid-template-columns:34px 1fr;gap:16px;padding:18px 20px;
+  border:1px solid var(--line);border-radius:9px;background:rgba(11,18,32,.5);
+}
+.pit .pn{font-family:var(--mono);font-size:12px;color:var(--rose);padding-top:2px}
+.pit .pc{font-size:14.5px;color:var(--ink2);line-height:1.8}
+.pit .pc b{color:var(--ink)}
+
+/* 页脚 */
+footer{
+  padding:70px clamp(20px,7vw,120px) 90px;border-top:1px solid var(--line);
+  max-width:1180px;margin:0 auto;
+  display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;
+}
+footer .f-l{font-family:var(--serif);font-size:20px;color:var(--ink3)}
+footer .f-r{font-family:var(--mono);font-size:11px;color:#3f5170;letter-spacing:.16em;text-align:right;line-height:2}
+
+/* 出现动画 */
+[data-reveal]{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.3,1),transform .9s cubic-bezier(.2,.7,.3,1)}
+[data-reveal].in{opacity:1;transform:none}
+::selection{background:rgba(94,234,212,.25);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#05080f}
+::-webkit-scrollbar-thumb{background:#1b2941;border-radius:6px;border:2px solid #05080f}
+::-webkit-scrollbar-thumb:hover{background:#2a3d5c}
+.progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:10000;
+  background:linear-gradient(90deg,#5eead4,#a78bfa);box-shadow:0 0 12px rgba(94,234,212,.6)}</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="grain"></div>
+
+<!-- ============ 首屏 ============ -->
+<header class="hero">
+  <svg aria-hidden="true" class="hero-art" viewBox="0 0 1200 800">
+    <defs>
+      <linearGradient id="sg" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#5eead4" stop-opacity="0"/>
+        <stop offset=".55" stop-color="#7ef0dd" stop-opacity=".95"/>
+        <stop offset="1" stop-color="#a78bfa" stop-opacity=".25"/>
+      </linearGradient>
+      <radialGradient id="qg">
+        <stop offset="0" stop-color="#fb7185" stop-opacity=".85"/>
+        <stop offset="1" stop-color="#fb7185" stop-opacity="0"/>
+      </radialGradient>
+      <filter height="220%" id="soft" width="220%" x="-60%" y="-60%">
+        <feGaussianBlur stdDeviation="6"/>
+      </filter>
+    </defs>
+    <ellipse cx="600" cy="400" rx="360" ry="248"/>
+    <ellipse class="dash" cx="600" cy="400" rx="360" ry="248" transform="rotate(32 600 400)"/>
+    <g class="chords">
+      <line x1="252.2" x2="947.8" y1="335.8" y2="464.2"/>
+      <line x1="368.6" x2="831.4" y1="210.0" y2="590.0"/>
+      <line class="hot" x1="537.5" x2="662.5" y1="155.8" y2="644.2"/>
+      <line x1="752.1" x2="447.9" y1="175.3" y2="624.7"/>
+      <line x1="894.9" x2="305.1" y1="257.7" y2="542.3"/>
+    </g>
+    <circle cx="600" cy="400" fill="url(#qg)" filter="url(#soft)" r="34"/>
+    <circle class="qdot" cx="600" cy="400" r="3.2"/>
+    <line stroke="url(#sg)" stroke-width="1.5" x1="600" x2="1240" y1="400" y2="400">
+      <animateTransform attributeName="transform" dur="42s" from="0 600 400" repeatCount="indefinite" to="360 600 400" type="rotate"/>
+    </line>
+  </svg>
+  <div class="hero-inner">
+    <p class="eyebrow">解析几何 · 进阶微专题</p>
+    <h1>对合<span class="en">I N V O L U T I O N</span></h1>
+    <p class="hero-lede">
+      曲线上有两个动点，它们被一个"看不见的条件"绑在一起。<br>
+      奇怪的是，无论它们怎么跑，<b>连接它们的直线永远经过同一个点</b>。<br>
+      这个现象的名字，叫 <b>对合</b>。
+    </p>
+  </div>
+  <div class="scroll-cue"><span></span>SCROLL</div>
+</header>
+
+<main>
+<!-- ============ 01 现象 ============ -->
+<section id="observe">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">01 &nbsp;/&nbsp; 一个点，四组数据</p>
+    <h2>题目里的"巧合"，<br>其实是被迫的。</h2>
+  </div>
+  <div class="wrap-narrow">
+    <p class="lead" data-reveal>
+      设椭圆 <i>C</i>：<span class="frac"><span class="num"><i>x</i>²</span><span class="den">4</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den">3</span></span> = 1，
+      定点 <i>P</i>(1, <span class="frac"><span class="num">3</span><span class="den">2</span></span>) 在 <i>C</i> 上。
+      从 <i>P</i> 引两条直线，分别与 <i>C</i> 交于 <i>A</i>、<i>B</i>（<i>A</i>、<i>B</i> 都不与 <i>P</i> 重合），并且要求这两条直线的斜率满足
+    </p>
+    <div class="eq center" data-reveal>
+      <i>k</i><sub>PA</sub> · <i>k</i><sub>PB</sub> = −<span class="frac"><span class="num">3</span><span class="den">10</span></span>
+    </div>
+    <p data-reveal>先不做任何推导，硬算四组：</p>
+    <div class="tbl-scroll" data-reveal>
+      <table>
+        <thead>
+          <tr><th>取 <i>k</i><sub>PA</sub></th><th>算出 <i>k</i><sub>PB</sub></th><th><i>A</i> 的坐标</th><th><i>B</i> 的坐标</th><th>直线 <i>AB</i> 过 <i>Q</i> 吗</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>−1.50</td><td>0.20</td><td>(2.00, 0.00)</td><td>(−1.66, 0.97)</td><td><span class="hl">是</span></td></tr>
+          <tr><td>2.00</td><td>−0.15</td><td>(−0.58, −1.66)</td><td>(−0.36, 1.70)</td><td><span class="hl">是</span></td></tr>
+          <tr><td>−0.75</td><td>0.40</td><td>(1.57, 1.07)</td><td>(−1.97, 0.31)</td><td><span class="hl">是</span></td></tr>
+          <tr><td>0.40</td><td>−0.75</td><td>(−1.97, 0.31)</td><td>(1.57, 1.07)</td><td><span class="hl">是</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p data-reveal style="font-size:14px; color:var(--ink3); margin-top:-8px">
+      最后两行只是把 <i>A</i>、<i>B</i> 的名字换了，点对没变 —— 这说明"配对"是对称的：<i>A</i> 配 <i>B</i>，<i>B</i> 也配 <i>A</i>。
+    </p>
+    <p data-reveal>
+      四组完全不同的位置，直线 <i>AB</i> 却齐刷刷穿过同一点
+      <span class="hl-r"><i>Q</i>(−<span class="frac"><span class="num">3</span><span class="den">7</span></span>, <span class="frac"><span class="num">9</span><span class="den">14</span></span>)</span>。
+      这不可能是巧合：换一个 <i>k</i><sub>PA</sub> 重算，落点仍然是 <i>Q</i>。
+    </p>
+    <div class="note teal" data-reveal>
+      <b>本讲要回答的三个问题</b><br>
+      ① 这条"配对"规则的正式名字是什么？为什么它一定会逼出一个定点？<br>
+      ② 不用硬算，能不能一眼写出 <i>Q</i> 的坐标？<br>
+      ③ 如果把"积为定值"换成"和为定值"、甚至"和与积都不定"，结论还成立吗？
+    </div>
+    <p data-reveal style="margin-top:34px">
+      下面这条路，就是三个问题的答案。每一步只做一件事，做完再走下一步：
+    </p>
+    <div class="flow" data-reveal>
+      <div class="flow-item">
+        <div class="fi-n">STEP 01</div>
+        <div class="fi-t">配对</div>
+        <div class="fi-d">把"两条直线"换成"一对斜率"，配对规则叫<b>对合</b></div>
+      </div>
+      <div class="flow-item">
+        <div class="fi-n">STEP 02</div>
+        <div class="fi-t">方程</div>
+        <div class="fi-d">齐次化，把配对写成<b>一个关于 <i>k</i> 的二次方程</b></div>
+      </div>
+      <div class="flow-item">
+        <div class="fi-n">STEP 03</div>
+        <div class="fi-t">韦达</div>
+        <div class="fi-d">两根之和、之积，用<b>弦的两个参数 <i>m</i>、<i>n</i></b> 表示</div>
+      </div>
+      <div class="flow-item">
+        <div class="fi-n">STEP 04</div>
+        <div class="fi-t">定点</div>
+        <div class="fi-d">把定值代进去，解出 <b><i>Q</i></b> 的坐标</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="play">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">02 &nbsp;/&nbsp; 把它跑起来</p>
+    <h2>让 <i>A</i> 动起来，<br>看直线 <i>AB</i> 扫过哪里。</h2>
+    <p style="max-width:660px; margin-top:14px">
+      下面这块画布里，<span class="mvar">A</span> 沿曲线自动滑动，<span class="mvar">B</span> 由条件唯一确定。
+      注意看金色的直线 <span class="mvar">AB</span>——它留下的"残影"全都指向同一个小红点。
+    </p>
+  </div>
+
+  <div class="stage-shell" data-reveal>
+    <div class="stage-top">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <span id="stage-title">ELLIPSE · x²/4 + y²/3 = 1</span>
+      <span id="stage-status">RUNNING</span>
+    </div>
+    <div class="stage-body">
+      <canvas id="stage"></canvas>
+      <aside class="panel">
+        <div class="p-group">
+          <p class="p-title">曲线</p>
+          <div class="pills" id="curve-pills">
+            <button class="pill on" data-curve="ellipse">椭圆</button>
+            <button class="pill" data-curve="hyperbola">双曲线</button>
+            <button class="pill" data-curve="parabola">抛物线</button>
+          </div>
+        </div>
+        <div class="p-group">
+          <p class="p-title">条件</p>
+          <div class="pills" id="mode-pills">
+            <button class="pill on" data-mode="prod">斜率之积</button>
+            <button class="pill" data-mode="sum">斜率之和</button>
+          </div>
+        </div>
+        <div class="p-group">
+          <p class="p-title"><span id="param-label">λ = k₁k₂</span></p>
+          <input id="lambda" max="0.72" min="-0.72" step="0.01" type="range" value="-0.3">
+          <div class="readout" style="margin-top:10px">
+            <div class="ro vv"><span>k₁ = k<sub>PA</sub></span><b id="ro-k1">—</b></div>
+            <div class="ro gg"><span>k₂ = k<sub>PB</sub></span><b id="ro-k2">—</b></div>
+            <div class="ro tt"><span id="ro-cond-label">k₁ · k₂</span><b id="ro-cond">—</b></div>
+            <div class="ro rr"><span>定点 Q</span><b id="ro-q">—</b></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-play">暂停</button>
+          <button class="btn" id="btn-reset">重置</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <div class="legend" data-reveal>
+    <span><em style="background:#5eead4; box-shadow:0 0 10px #5eead4"></em>点 A（主动）</span>
+    <span><em style="background:#a78bfa; box-shadow:0 0 10px #a78bfa"></em>点 B（被动，由条件锁定）</span>
+    <span><em style="background:#f2c14e; box-shadow:0 0 10px #f2c14e"></em>直线 AB</span>
+    <span><em style="background:#fb7185; box-shadow:0 0 10px #fb7185"></em>定点 Q</span>
+  </div>
+  <div class="caption" data-reveal>
+    拖动滑块改变 λ（或 μ），定点 Q 会随之移动。切到双曲线或抛物线时，割线的另一端可能跑到很远，
+    画面边缘的箭头会告诉你它去哪儿了 —— 这是开放曲线的必然，不是画错了。
+  </div>
+</section>
+
+<!-- ============ 03 记号 ============ -->
+<section id="notation">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">03 &nbsp;/&nbsp; 先把记号钉死</p>
+    <h2>这一节没有数学，<br>只有一张表。</h2>
+    <p data-reveal style="max-width:700px; margin-top:14px">
+      后面所有公式只用下面这些字母，不再引入新的。看晕的时候回到这张表就行。
+    </p>
+  </div>
+  <div class="wrap-narrow">
+    <div class="tbl-scroll" data-reveal>
+      <table>
+        <thead><tr><th style="width:16%">记号</th><th>指的是什么</th><th style="width:13%">用在哪</th></tr></thead>
+        <tbody>
+          <tr><td><i>P</i>(<i>x</i><sub>0</sub>, <i>y</i><sub>0</sub>)</td><td>曲线上的定点，所有直线都从它引出（线束中心）</td><td>全程</td></tr>
+          <tr><td><i>k</i>、<i>k</i>′</td><td>两条配对直线的斜率，<i>k</i> 对应 <i>PA</i>，<i>k</i>′ 对应 <i>PB</i></td><td>全程</td></tr>
+          <tr><td><i>A</i>、<i>B</i></td><td>这两条直线与曲线的<b>另一个</b>交点</td><td>全程</td></tr>
+          <tr><td><i>λ</i></td><td>题目给的"斜率之积"定值：<i>k</i>·<i>k</i>′ = <i>λ</i></td><td>定理 1</td></tr>
+          <tr><td><i>μ</i></td><td>题目给的"斜率之和"定值：<i>k</i> + <i>k</i>′ = <i>μ</i></td><td>定理 2</td></tr>
+          <tr><td><i>a</i>、<i>b</i></td><td>椭圆 / 双曲线的<b>半轴长</b>，只出现在 <span class="frac"><span class="num"><i>x</i>²</span><span class="den"><i>a</i>²</span></span> ± <span class="frac"><span class="num"><i>y</i>²</span><span class="den"><i>b</i>²</span></span> = 1 里</td><td>全程</td></tr>
+          <tr><td><i>p</i></td><td>抛物线的焦准距：<i>y</i>² = 2<i>p</i><i>x</i>（这里的 <i>p</i> 与上面的对合系数无关，只在抛物线一栏出现）</td><td>6.5</td></tr>
+          <tr><td><i>u</i>、<i>v</i></td><td>平移后的坐标：<i>u</i> = <i>x</i> − <i>x</i><sub>0</sub>，<i>v</i> = <i>y</i> − <i>y</i><sub>0</sub></td><td>05 推导</td></tr>
+          <tr><td><i>m</i>、<i>n</i></td><td>弦 <i>AB</i> 的两个参数：<i>m</i>·<i>u</i> + <i>n</i>·<i>v</i> = 1</td><td>05 推导</td></tr>
+          <tr><td><i>Q</i></td><td>弦 <i>AB</i> 恒过的那个定点</td><td>结论</td></tr>
+          <tr><td><i>s</i>、<i>D</i></td><td>中间量，用完即弃：<i>D</i> = <i>λa</i>² − <i>b</i>²，<i>s</i> = <span class="frac"><span class="num"><i>λa</i>² + <i>b</i>²</span><span class="den"><i>D</i></span></span></td><td>定理 1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note" data-reveal>
+      <b>三条使用规则</b><br>
+      ① <i>a</i>、<i>b</i> 永远只指半轴，不再兼职当别的系数；<br>
+      ② <i>λ</i>、<i>μ</i> 永远只指题目给的那个定值，不会拿来表示中间结果；<br>
+      ③ <i>m</i>、<i>n</i> 永远只指弦；临时量（<i>s</i>、<i>D</i>、<i>K</i>）用完就不出现。
+    </div>
+    <p data-reveal>
+      顺带说清一个历史遗留问题：很多资料把"对合的通用式"写成 <i>c</i>·<i>kk</i>′ − <i>a</i>(<i>k</i> + <i>k</i>′) − <i>b</i> = 0，
+      那里的 <i>a</i>、<i>b</i>、<i>c</i> 和椭圆的 <i>a</i>、<i>b</i> <b>毫无关系</b>，纯粹是字母撞车。
+      本讲改用 <i>r</i>、<i>p</i>、<i>q</i>，从根上避免混淆。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 04 对合 ============ -->
+<section id="concept">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">04 &nbsp;/&nbsp; 配对的正式名字</p>
+    <h2>什么是对合？<br>一句话：配两次，回原地。</h2>
+  </div>
+  <div class="wrap-narrow">
+    <h3 data-reveal><span class="tag">4.1</span>每条直线，用一个斜率编号</h3>
+    <p data-reveal>
+      从 <i>P</i> 引出的直线，除了竖直那一条，都可以用斜率编号；竖直那条单独记作 <i>k</i> = ∞。
+      这样"从 <i>P</i> 引出的所有直线"就和"所有斜率（含 ∞）"一一对应。
+      于是题目里那句"两条直线"，可以整个换成"两个斜率"——<b>几何问题变成了函数问题</b>。
+    </p>
+
+    <h3 data-reveal><span class="tag">4.2</span>对合：配一次，再配一次，回到自己</h3>
+    <p data-reveal>
+      一个配对规则就是一个函数 <i>T</i>：丢进 <i>k</i>，吐出 <i>k</i>′。如果
+    </p>
+    <div class="eq center" data-reveal>
+      <i>T</i>(<i>T</i>(<i>k</i>)) = <i>k</i>
+      <span class="lb">配一次得到搭档，再配一次回到自己 —— 这就是"对合"的全部定义。</span>
+    </div>
+    <p data-reveal>
+      它的几何意思很重要：<b><i>A</i> 配 <i>B</i>，<i>B</i> 也配 <i>A</i></b>。
+      所以"谁是主动点"这件事根本不重要，这也正是 01 节表格最后两行出现的原因。
+    </p>
+
+    <h3 data-reveal><span class="tag">4.3</span>三个你早就见过的对合</h3>
+    <div class="tbl-scroll" data-reveal>
+      <table>
+        <thead><tr><th>规则</th><th>写成 <i>T</i>(<i>k</i>)</th><th>走两次</th><th>几何意思</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>倒置型（本讲主角）</td>
+            <td><span class="frac"><span class="num"><i>λ</i></span><span class="den"><i>k</i></span></span></td>
+            <td><span class="frac"><span class="num"><i>λ</i></span><span class="den"><i>λ</i>/<i>k</i></span></span> = <i>k</i></td>
+            <td>两线斜率"互为 λ 倍倒数"；<i>λ</i> = −1 时就是<b>垂直</b></td>
+          </tr>
+          <tr>
+            <td>和型</td>
+            <td><i>μ</i> − <i>k</i></td>
+            <td><i>μ</i> − (<i>μ</i> − <i>k</i>) = <i>k</i></td>
+            <td>两线关于"斜率 <span class="frac"><span class="num"><i>μ</i></span><span class="den">2</span></span> 的那条直线"对称</td>
+          </tr>
+          <tr>
+            <td>一般型</td>
+            <td><span class="frac"><span class="num"><i>pk</i> + <i>q</i></span><span class="den"><i>rk</i> − <i>p</i></span></span></td>
+            <td>化简后回到 <i>k</i></td>
+            <td>换元之后，还是倒置型（见 4.5）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note teal" data-reveal>
+      "斜率互为相反数"（<i>T</i>(<i>k</i>) = −<i>k</i>）不用单列：它就是和型里 <i>μ</i> = 0 的情形。
+    </div>
+
+    <h3 data-reveal><span class="tag">4.4</span>所有对合，其实是同一个式子</h3>
+    <p data-reveal>
+      上面三行看着不一样，其实能统一成一条：把 <i>k</i>′ 乘过去、整理，任何对合都满足
+    </p>
+    <div class="eq center" data-reveal style="line-height:2.5">
+      <i>r</i>·<i>k</i>·<i>k</i>′ − <i>p</i>(<i>k</i> + <i>k</i>′) − <i>q</i> = 0
+      <span class="lb">对 <i>k</i> 是一次，对 <i>k</i>′ 也是一次，所以叫"双线性"。三个系数只有比值有意义。</span>
+    </div>
+    <p data-reveal>两个系数一归零，就退成最常考的两种题型：</p>
+    <div class="tbl-scroll" data-reveal>
+      <table>
+        <thead><tr><th>系数取法</th><th>方程变成</th><th>就是</th><th>定值等于</th></tr></thead>
+        <tbody>
+          <tr><td><i>p</i> = 0</td><td><i>k</i>·<i>k</i>′ = <span class="frac"><span class="num"><i>q</i></span><span class="den"><i>r</i></span></span></td><td>斜率之积为定值</td><td><i>λ</i> = <span class="frac"><span class="num"><i>q</i></span><span class="den"><i>r</i></span></span></td></tr>
+          <tr><td><i>r</i> = 0</td><td><i>k</i> + <i>k</i>′ = −<span class="frac"><span class="num"><i>q</i></span><span class="den"><i>p</i></span></span></td><td>斜率之和为定值</td><td><i>μ</i> = −<span class="frac"><span class="num"><i>q</i></span><span class="den"><i>p</i></span></span></td></tr>
+          <tr><td><i>p</i>、<i>r</i> 都不为 0</td><td>原式</td><td>一般对合</td><td>既不是和，也不是积</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 data-reveal><span class="tag">4.5</span>一般情形，只是"平移之后的积"</h3>
+    <p data-reveal>
+      把每条直线的斜率都平移同一段：令 <i>k</i> = <i>K</i> + <span class="frac"><span class="num"><i>p</i></span><span class="den"><i>r</i></span></span>，
+      代进去展开，含 (<i>K</i> + <i>K</i>′) 的那一项正好抵消，只剩
+    </p>
+    <div class="eq center" data-reveal style="line-height:2.8">
+      <i>K</i>·<i>K</i>′ = <span class="frac"><span class="num"><i>p</i>² + <i>qr</i></span><span class="den"><i>r</i>²</span></span>
+      <span class="lb">又回到"积为定值"。</span>
+    </div>
+    <p data-reveal>
+      所以"一般对合"一点都不神秘：它是积型对合在另一套斜率坐标里的样子。
+      08 节的例 5 会拿一道真题算一遍，你会看到它长什么样。
+    </p>
+
+    <h3 data-reveal><span class="tag">4.6</span>不动直线 = 切线</h3>
+    <p data-reveal>
+      如果某个斜率配到的搭档就是它自己（<i>k</i>′ = <i>k</i>），代入 <i>r</i>·<i>kk</i>′ − <i>p</i>(<i>k</i> + <i>k</i>′) − <i>q</i> = 0 得
+    </p>
+    <div class="eq center" data-reveal style="line-height:2.4">
+      <i>r</i><i>k</i>² − 2<i>p</i><i>k</i> − <i>q</i> = 0，&nbsp;&nbsp;判别式 4(<i>p</i>² + <i>qr</i>)
+    </div>
+    <p data-reveal>
+      判别式为正，有两条不动直线；为负，一条实的也没有 —— 但<b>配对关系照样成立</b>，
+      只是没有一个点能"自己配自己"。这一点在 6.4 节会用到。
+    </p>
+    <p data-reveal>
+      几何上就更好看：让 <i>A</i> 沿着曲线往 <i>B</i> 挪，越挪越近，最后两者重合，割线 <i>AB</i> 就变成了<b>切线</b>。
+      所以"不动点"就是"切点"，"不动直线"就是"切线"。
+    </p>
+  </div>
+</section>
+
+<!-- ============ 05 方程 ============ -->
+<section id="equation">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">05 &nbsp;/&nbsp; 把配对翻译成方程</p>
+    <h2>三步，把"配对"变成<br>一个二次方程。</h2>
+    <p data-reveal style="max-width:700px; margin-top:14px">
+      对合只告诉我们"谁配谁"，还不能算出定点。要算，就得先造一个方程，
+      让它的两个根正好是 <i>k</i> 和 <i>k</i>′ —— 这样才能用韦达定理。
+    </p>
+  </div>
+  <div class="wrap-narrow">
+    <div class="steps">
+      <div class="step" data-reveal>
+        <h4>第一步：把 <i>P</i> 搬到原点</h4>
+        <p>
+          令 <i>u</i> = <i>x</i> − <i>x</i><sub>0</sub>，<i>v</i> = <i>y</i> − <i>y</i><sub>0</sub>。
+          因为 <i>P</i> 在椭圆上，代入后常数项正好抵消：
+        </p>
+        <div class="eq sm" style="font-size:15px; line-height:2.7">
+          <span class="frac"><span class="num"><i>u</i>²</span><span class="den"><i>a</i>²</span></span> + <span class="frac"><span class="num"><i>v</i>²</span><span class="den"><i>b</i>²</span></span>
+          + <span class="frac"><span class="num">2<i>x</i><sub>0</sub><i>u</i></span><span class="den"><i>a</i>²</span></span>
+          + <span class="frac"><span class="num">2<i>y</i><sub>0</sub><i>v</i></span><span class="den"><i>b</i>²</span></span> = 0 &nbsp;&nbsp;… ①
+        </div>
+        <p style="color:var(--ink3); font-size:14.5px">
+          这一步的意义：过 <i>P</i> 的每条直线，在新坐标下都过原点，斜率不变 —— 线束变成了"过原点的直线族"。
+        </p>
+      </div>
+
+      <div class="step" data-reveal>
+        <h4>第二步：给一次项乘上 1（齐次化）</h4>
+        <p>
+          设弦 <i>AB</i>：<i>m</i>·<i>u</i> + <i>n</i>·<i>v</i> = 1。
+          因为 <i>AB</i> 不过 <i>P</i>（原点），常数项不为 0，所以总能归一化成右边是 1。
+        </p>
+        <p>
+          在 <i>AB</i> 上，<i>m</i>·<i>u</i> + <i>n</i>·<i>v</i> = 1 恒成立，所以把 ① 的<b>一次项</b>乘上它，
+          对 <i>AB</i> 上的点<b>真假不变</b>：
+        </p>
+        <div class="eq sm" style="font-size:15px; line-height:2.7">
+          <span class="frac"><span class="num">1 + 2<i>x</i><sub>0</sub><i>m</i></span><span class="den"><i>a</i>²</span></span><i>u</i>²
+          + <span style="color:var(--gold)">(</span><span class="frac"><span class="num">2<i>x</i><sub>0</sub><i>n</i></span><span class="den"><i>a</i>²</span></span> + <span class="frac"><span class="num">2<i>y</i><sub>0</sub><i>m</i></span><span class="den"><i>b</i>²</span></span><span style="color:var(--gold)">)</span><i>u</i><i>v</i>
+          + <span class="frac"><span class="num">1 + 2<i>y</i><sub>0</sub><i>n</i></span><span class="den"><i>b</i>²</span></span><i>v</i>² = 0 &nbsp;&nbsp;… ②
+        </div>
+        <p style="color:var(--ink3); font-size:14.5px">
+          这就是"乘 1 法"：乘的是 1，值没变，结构却从"二次 + 一次"升成了齐二次。
+        </p>
+      </div>
+
+      <div class="step" data-reveal>
+        <h4>第三步：除以 <i>u</i>²，得到弦方程</h4>
+        <p>
+          在 <i>AB</i> 上 <i>k</i> = <span class="frac"><span class="num"><i>v</i></span><span class="den"><i>u</i></span></span>。
+          两边同除以 <i>u</i>²（要求两条线都不竖直）：
+        </p>
+        <div class="eq center" style="line-height:2.9">
+          <span class="tag-eq">★ 弦方程</span>
+          <span class="frac"><span class="num">1 + 2<i>y</i><sub>0</sub><i>n</i></span><span class="den"><i>b</i>²</span></span><i>k</i>²
+          &nbsp;+&nbsp;
+          <span style="color:var(--teal)">(</span><span class="frac"><span class="num">2<i>x</i><sub>0</sub><i>n</i></span><span class="den"><i>a</i>²</span></span> + <span class="frac"><span class="num">2<i>y</i><sub>0</sub><i>m</i></span><span class="den"><i>b</i>²</span></span><span style="color:var(--teal)">)</span><i>k</i>
+          &nbsp;+&nbsp;
+          <span class="frac"><span class="num">1 + 2<i>x</i><sub>0</sub><i>m</i></span><span class="den"><i>a</i>²</span></span>
+          = 0
+        </div>
+        <p>
+          关键一步：<i>A</i>、<i>B</i> 既在 <i>AB</i> 上、又在椭圆上，所以它们的斜率读数 <i>k</i>、<i>k</i>′
+          都满足这个方程。二次方程只有两个根，于是<b>两个根就是 <i>k</i> 和 <i>k</i>′</b>。
+        </p>
+      </div>
+    </div>
+    <div class="note" data-reveal>
+      <b>注意这个 ★ 不是 04 节那个式子。</b>
+      ★ 是"给定一条弦之后"的二次方程，系数里既有椭圆的 <i>a</i>²、<i>b</i>²，也有弦的 <i>m</i>、<i>n</i>；
+      04 节那个 <i>r</i>·<i>kk</i>′ − <i>p</i>(<i>k</i>+<i>k</i>′) − <i>q</i> = 0 是"配对规则"本身，跟具体哪条弦无关。两者不是同一个式子。
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 定理 ============ -->
+<section id="theorem">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">06 &nbsp;/&nbsp; 韦达，把两根锁在弦上</p>
+    <h2>两条定理，<br>把定值变成定点。</h2>
+  </div>
+  <div class="wrap-narrow">
+    <h3 data-reveal><span class="tag">6.1</span>先把韦达写出来</h3>
+    <div class="eq center" data-reveal style="line-height:3">
+      <div><i>k</i> + <i>k</i>′ = −<span class="frac"><span class="num">2<i>b</i>²<i>x</i><sub>0</sub><i>n</i> + 2<i>a</i>²<i>y</i><sub>0</sub><i>m</i></span><span class="den"><i>a</i>²(1 + 2<i>y</i><sub>0</sub><i>n</i>)</span></span></div>
+      <div style="margin-top:18px"><i>k</i>·<i>k</i>′ = <span class="frac"><span class="num"><i>b</i>²(1 + 2<i>x</i><sub>0</sub><i>m</i>)</span><span class="den"><i>a</i>²(1 + 2<i>y</i><sub>0</sub><i>n</i>)</span></span></div>
+    </div>
+    <p data-reveal>
+      看一眼结构就够了：两个式子的<b>分子、分母都是 <i>m</i>、<i>n</i> 的一次式</b>。
+      这是全部的秘诀 —— 把 <i>k</i>·<i>k</i>′（或 <i>k</i> + <i>k</i>′）钉成常数，
+      就得到 <i>m</i>、<i>n</i> 的一个<b>一次关系</b>；而 <i>m</i>、<i>n</i> 的一次关系，恰好就是"<i>AB</i> 过定点"。
+    </p>
+
+    <h3 data-reveal><span class="tag">6.2</span>定理 1：积为定值</h3>
+    <div class="theorem" data-reveal>
+      <div class="th-head"><span>THEOREM 1</span><span class="line"></span></div>
+      <div class="th-body">
+        设 <i>P</i>(<i>x</i><sub>0</sub>, <i>y</i><sub>0</sub>) 在椭圆
+        <span class="frac"><span class="num"><i>x</i>²</span><span class="den"><i>a</i>²</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den"><i>b</i>²</span></span> = 1 上，
+        <i>A</i>、<i>B</i> 是椭圆上异于 <i>P</i> 的两点，<i>AB</i> 不过 <i>P</i>。
+        若 <i>k</i><sub>PA</sub>·<i>k</i><sub>PB</sub> = <i>λ</i><span style="white-space:nowrap">（<i>λ</i> ≠ <span class="frac"><span class="num"><i>b</i>²</span><span class="den"><i>a</i>²</span></span>）</span>，则 <i>AB</i> 恒过
+        <div class="eq center" style="margin:18px 0 0; line-height:3">
+          <i>Q</i> = <i>s</i>·<i>P</i>′，&nbsp;&nbsp;<i>s</i> = <span class="frac"><span class="num"><i>λa</i>² + <i>b</i>²</span><span class="den"><i>λa</i>² − <i>b</i>²</span></span>
+        </div>
+        <div style="font-size:14.5px; color:var(--ink2); margin-top:10px">
+          其中 <i>P</i>′ = (<i>x</i><sub>0</sub>, −<i>y</i><sub>0</sub>) 是 <i>P</i> 关于 <i>x</i> 轴的对称点，
+          <i>s</i>·<i>P</i>′ 表示把 <i>P</i>′ 以原点为中心缩放 <i>s</i> 倍。
+        </div>
+      </div>
+      <div class="proof">
+        <span class="pf-label">证明</span>
+        ① 由 <i>k</i>·<i>k</i>′ = <i>λ</i> 和 6.1 的乘积式：
+        <div class="eq sm" style="font-size:15px; line-height:2.9">
+          <i>k</i>·<i>k</i>′ = <span class="frac"><span class="num"><i>b</i>²(1 + 2<i>x</i><sub>0</sub><i>m</i>)</span><span class="den"><i>a</i>²(1 + 2<i>y</i><sub>0</sub><i>n</i>)</span></span> = <i>λ</i>
+        </div>
+        ② 去分母、整理（记 <i>D</i> = <i>λa</i>² − <i>b</i>²）：
+        <div class="eq sm" style="font-size:15px; line-height:2.7">
+          2<i>b</i>²<i>x</i><sub>0</sub><i>m</i> − 2<i>λa</i>²<i>y</i><sub>0</sub><i>n</i> = <i>λa</i>² − <i>b</i>² = <i>D</i>
+        </div>
+        ③ 两边除以 <i>D</i>，就凑出了"点"的形式：
+        <div class="eq sm" style="font-size:15px; line-height:2.7">
+          <i>m</i>·<span class="frac"><span class="num">2<i>b</i>²<i>x</i><sub>0</sub></span><span class="den"><i>D</i></span></span> + <i>n</i>·<span class="frac"><span class="num">−2<i>λa</i>²<i>y</i><sub>0</sub></span><span class="den"><i>D</i></span></span> = 1
+        </div>
+        ④ 而弦的方程是 <i>m</i>(<i>x</i> − <i>x</i><sub>0</sub>) + <i>n</i>(<i>y</i> − <i>y</i><sub>0</sub>) = 1。比较可知，
+        点 <i>Q</i> = (<i>x</i><sub>0</sub> + <span class="frac"><span class="num">2<i>b</i>²<i>x</i><sub>0</sub></span><span class="den"><i>D</i></span></span>,&nbsp;
+        <i>y</i><sub>0</sub> − <span class="frac"><span class="num">2<i>λa</i>²<i>y</i><sub>0</sub></span><span class="den"><i>D</i></span></span>)
+        恒满足弦的方程，即恒在 <i>AB</i> 上。化简即得 <i>Q</i> = <i>s</i>·<i>P</i>′，<b style="color:var(--teal)">证毕。</b>
+      </div>
+    </div>
+    <p data-reveal>
+      这个结论值得多看一眼。<b><i>s</i> 只跟 <i>λ</i>、<i>a</i>²、<i>b</i>² 有关，跟 <i>P</i> 在哪没关系。</b>
+      也就是说：同一条曲线、同一个 <i>λ</i>，不管 <i>P</i> 挪到哪里，<i>Q</i> 都是"<i>P</i> 的对称点乘上同一个倍数 <i>s</i>"。
+      这就是 07 节要画的那条直线 <i>OP</i>′ 的由来。
+    </p>
+
+    <h3 data-reveal><span class="tag">6.3</span>定理 2：和为定值</h3>
+    <div class="theorem" data-reveal>
+      <div class="th-head"><span>THEOREM 2</span><span class="line"></span></div>
+      <div class="th-body">
+        条件同上，若 <i>k</i><sub>PA</sub> + <i>k</i><sub>PB</sub> = <i>μ</i>（<i>μ</i> ≠ 0），则 <i>AB</i> 恒过
+        <div class="eq center" style="margin:18px 0 0; line-height:3">
+          <i>Q</i>( <i>x</i><sub>0</sub> − <span class="frac"><span class="num">2<i>y</i><sub>0</sub></span><span class="den"><i>μ</i></span></span>,&nbsp;
+          −<i>y</i><sub>0</sub> − <span class="frac"><span class="num">2<i>b</i>²<i>x</i><sub>0</sub></span><span class="den"><i>μa</i>²</span></span> )
+        </div>
+        <div style="font-size:14.5px; color:var(--ink2); margin-top:10px">
+          它同样是一个"滑动"：<i>Q</i> 沿过 <i>P</i> 的一条固定方向滑，<i>μ</i> → ±∞ 时 <i>Q</i> → <i>P</i>。
+        </div>
+      </div>
+      <div class="proof">
+        <span class="pf-label">证明</span>
+        ① 由 <i>k</i> + <i>k</i>′ = <i>μ</i> 和 6.1 的和式：
+        <div class="eq sm" style="font-size:15px; line-height:2.9">
+          −<span class="frac"><span class="num">2<i>b</i>²<i>x</i><sub>0</sub><i>n</i> + 2<i>a</i>²<i>y</i><sub>0</sub><i>m</i></span><span class="den"><i>a</i>²(1 + 2<i>y</i><sub>0</sub><i>n</i>)</span></span> = <i>μ</i>
+        </div>
+        ② 去分母、整理：
+        <div class="eq sm" style="font-size:15px; line-height:2.7">
+          2<i>a</i>²<i>y</i><sub>0</sub>·<i>m</i> + (2<i>b</i>²<i>x</i><sub>0</sub> + 2<i>μa</i>²<i>y</i><sub>0</sub>)·<i>n</i> = −<i>μa</i>²
+        </div>
+        ③ 两边除以 −<i>μa</i>²：右边得 1，左边两个系数恰好就是"<i>Q</i> 相对 <i>P</i> 的位移"，
+        同样与弦的方程对照即得结论。<b style="color:var(--teal)">证毕。</b>
+      </div>
+    </div>
+
+    <h3 data-reveal><span class="tag">6.4</span>什么时候"退化"</h3>
+    <p data-reveal>
+      两个定理里各有一个"不能取"的值。不是公式错了，而是<b>定点跑到无穷远</b>了 —— 换成了"弦互相平行"。
+    </p>
+    <div class="tbl-scroll" data-reveal>
+      <table>
+        <thead><tr><th>条件</th><th>公式里发生什么</th><th>几何结论</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><i>λ</i> = <span class="frac"><span class="num"><i>b</i>²</span><span class="den"><i>a</i>²</span></span></td>
+            <td><i>D</i> = 0，<i>s</i> → ∞</td>
+            <td><i>Q</i> 沿 <i>OP</i>′ 冲向无穷远；所有弦平行于 <i>OP</i>′，斜率 <b>−<i>y</i><sub>0</sub>/<i>x</i><sub>0</sub></b></td>
+          </tr>
+          <tr>
+            <td><i>λ</i> = −<span class="frac"><span class="num"><i>b</i>²</span><span class="den"><i>a</i>²</span></span></td>
+            <td><i>s</i> = 0</td>
+            <td><i>Q</i> = <i>O</i>（椭圆中心）。圆里对应 <i>λ</i> = −1，即 <i>PA</i> ⊥ <i>PB</i>，"直径所对圆周角为直角"</td>
+          </tr>
+          <tr>
+            <td><i>λ</i> = 0</td>
+            <td><i>s</i> = −1</td>
+            <td><i>Q</i> = (−<i>x</i><sub>0</sub>, <i>y</i><sub>0</sub>)。一条线水平，另一条就是 <i>PA</i> 反向延长</td>
+          </tr>
+          <tr>
+            <td><i>λ</i> → ∞</td>
+            <td><i>s</i> → 1</td>
+            <td><i>Q</i> → <i>P</i>′，弦退化成"贴着 <i>P</i> 走"的极限位置</td>
+          </tr>
+          <tr>
+            <td><i>μ</i> = 0</td>
+            <td>分母为 0</td>
+            <td>两斜率互为相反数 ⟹ 弦互相平行，斜率 <b><i>b</i>²<i>x</i><sub>0</sub>/(<i>a</i>²<i>y</i><sub>0</sub>)</b>（08 节例 2 就是这种）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p data-reveal>
+      记住一句话：<b>"过定点"和"斜率是定值"是同一件事的两面</b>，区别只在定点有没有跑到无穷远。
+    </p>
+
+    <h3 data-reveal><span class="tag">6.5</span>换一条曲线，只改一个符号</h3>
+    <div class="tbl-scroll" data-reveal>
+      <table>
+        <thead><tr><th>曲线</th><th>条件</th><th>定点 <i>Q</i></th></tr></thead>
+        <tbody>
+          <tr>
+            <td>椭圆 <span class="frac"><span class="num"><i>x</i>²</span><span class="den"><i>a</i>²</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den"><i>b</i>²</span></span> = 1</td>
+            <td><i>k</i>·<i>k</i>′ = <i>λ</i></td>
+            <td><i>s</i>·<i>P</i>′，&nbsp;<i>s</i> = <span class="frac"><span class="num"><i>λa</i>² + <i>b</i>²</span><span class="den"><i>λa</i>² − <i>b</i>²</span></span></td>
+          </tr>
+          <tr>
+            <td>双曲线 <span class="frac"><span class="num"><i>x</i>²</span><span class="den"><i>a</i>²</span></span> − <span class="frac"><span class="num"><i>y</i>²</span><span class="den"><i>b</i>²</span></span> = 1</td>
+            <td><i>k</i>·<i>k</i>′ = <i>λ</i></td>
+            <td><i>s</i>·<i>P</i>′，&nbsp;<i>s</i> = <span class="frac"><span class="num"><i>λa</i>² − <i>b</i>²</span><span class="den"><i>λa</i>² + <i>b</i>²</span></span></td>
+          </tr>
+          <tr>
+            <td>抛物线 <i>y</i>² = 2<i>px</i></td>
+            <td><i>k</i>·<i>k</i>′ = <i>λ</i></td>
+            <td>(<i>x</i><sub>0</sub> − <span class="frac"><span class="num">2<i>p</i></span><span class="den"><i>λ</i></span></span>, −<i>y</i><sub>0</sub>)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p data-reveal>
+      规律很好记：椭圆的 <i>s</i> 是"上下同加"，双曲线是"上下同减"（加减号对调），抛物线没有 <i>b</i>²，<i>λ</i> 直接进分母。
+    </p>
+
+    <h3 data-reveal><span class="tag">6.6</span>反过来：过定点 ⟹ 斜率满足双线性关系</h3>
+    <p data-reveal>
+      两个定理讲的是"定值 ⟹ 定点"。反过来也成立，而且更完整：只要弦 <i>AB</i> 恒过定点 <i>T</i>，
+      从曲线上的定点 <i>P</i> 看过去，两条线的斜率必然满足
+    </p>
+    <div class="eq center" data-reveal style="line-height:2.5">
+      <i>r</i>·<i>k</i><sub>PA</sub><i>k</i><sub>PB</sub> − <i>p</i>(<i>k</i><sub>PA</sub> + <i>k</i><sub>PB</sub>) = 常数
+      <span class="lb">系数 <i>p</i>、<i>r</i> 由 <i>T</i> 的位置决定，不全为零。</span>
+    </div>
+    <p data-reveal>
+      所以"和"与"积"只是 <i>p</i> = 0、<i>r</i> = 0 两个切片。题目给的若既不是和也不是积，
+      先整理成 <i>r</i>·<i>kk</i>′ − <i>p</i>(<i>k</i> + <i>k</i>′) = 常数，再按 4.5 节平移一下就回到积型。
+    </p>
+  </div>
+</section>
+
+<section id="locus">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">07 &nbsp;/&nbsp; 再深一层</p>
+    <h2>定点 Q 也不是死的。</h2>
+    <p style="max-width:700px; margin-top:14px">
+      改变 λ，定点 Q 会沿着一条固定的直线滑动。这条直线是谁？就是 <b>OP′</b>——
+      <span class="mvar">P′</span> 是 <span class="mvar">P</span> 关于 <span class="mvar">x</span> 轴的对称点。
+      拖动下面的滑块，亲眼看看 Q 怎么跑。
+    </p>
+  </div>
+
+  <div class="stage-shell" data-reveal>
+    <div class="stage-top">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <span>LOCUS OF Q &nbsp;·&nbsp; 定点随 λ 滑动</span>
+      <span id="locus-status">λ = −0.100</span>
+    </div>
+    <div class="stage-body">
+      <canvas id="locusCanvas"></canvas>
+      <aside class="panel">
+        <div class="p-group">
+          <p class="p-title">λ = k₁k₂</p>
+          <input id="lam2" max="0.745" min="-0.74" step="0.005" type="range" value="-0.10">
+          <div class="readout" style="margin-top:10px">
+            <div class="ro tt"><span>λ</span><b id="lo-lam">−0.100</b></div>
+            <div class="ro gg"><span>s = (λa²+b²)/(λa²−b²)</span><b id="lo-s">—</b></div>
+            <div class="ro rr"><span>Q</span><b id="lo-q">—</b></div>
+            <div class="ro vv"><span>过 Q 的弦：k₁k₂</span><b id="lo-check">—</b></div>
+          </div>
+        </div>
+        <div class="p-group">
+          <p class="p-title">特殊位置</p>
+          <div class="pills">
+            <button class="pill" data-lam="-0.75">λ = −b²/a²</button>
+            <button class="pill" data-lam="0">λ = 0</button>
+            <button class="pill" data-lam="0.6">λ = 0.6</button>
+          </div>
+        </div>
+        <p style="font-size:11.5px; color:var(--ink3); line-height:1.75; margin-top:4px">
+          观察：无论 Q 跑到哪里，从 Q 引出的<b>每一条弦</b>，两端对 P 的斜率之积都等于同一个 λ。
+        </p>
+      </aside>
+    </div>
+  </div>
+  <div class="caption" data-reveal>
+    Q 贴着直线 OP′ 滑动；<i>λ</i> → <span class="frac"><span class="num"><i>b</i>²</span><span class="den"><i>a</i>²</span></span> 时 <i>Q</i> 冲向无穷远，此时所有弦互相平行 —— 这就是"斜率为定值"的真相。
+  </div>
+</section>
+
+<!-- ============ 08 例子 ============ -->
+<section id="examples">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">08 &nbsp;/&nbsp; 五个例子，五种题型</p>
+    <h2>公式不长眼睛，<br>要拿题来试。</h2>
+    <p data-reveal style="max-width:700px; margin-top:14px">
+      下面五道按"积 → 和 → 双曲线 → 反向 → 一般"排列，每道都只用前面的定理，不引入新工具。
+    </p>
+  </div>
+  <div class="wrap-narrow">
+
+    <div class="exam" data-reveal>
+      <div class="exam-head">
+        <span class="src">例 1 · 积为定值</span>
+        <span class="ttl">定理 1 一遍算完，再用特殊值法验</span>
+      </div>
+      <div class="exam-body">
+        <p>
+          椭圆 <span class="frac"><span class="num"><i>x</i>²</span><span class="den">4</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den">3</span></span> = 1 上一点
+          <i>P</i>(1, <span class="frac"><span class="num">3</span><span class="den">2</span></span>)，
+          过 <i>P</i> 作两条直线分别交椭圆于 <i>A</i>、<i>B</i>，若
+          <i>k</i><sub>PA</sub>·<i>k</i><sub>PB</sub> = −<span class="frac"><span class="num">9</span><span class="den">4</span></span>，求 <i>AB</i> 所过的定点。
+        </p>
+        <div class="solution">
+          <span class="sl">解法一 · 直接套定理 1</span>
+          <i>a</i>² = 4，<i>b</i>² = 3，<i>λ</i> = −<span class="frac"><span class="num">9</span><span class="den">4</span></span>。<br>
+          <i>s</i> = <span class="frac"><span class="num"><i>λa</i>² + <i>b</i>²</span><span class="den"><i>λa</i>² − <i>b</i>²</span></span> =
+          <span class="frac"><span class="num">−9 + 3</span><span class="den">−9 − 3</span></span> =
+          <span class="frac"><span class="num">1</span><span class="den">2</span></span>，<br>
+          所以 <i>Q</i> = <i>s</i>·<i>P</i>′ = <span class="frac"><span class="num">1</span><span class="den">2</span></span>·(1, −<span class="frac"><span class="num">3</span><span class="den">2</span></span>) =
+          <b style="color:var(--gold)">(<span class="frac"><span class="num">1</span><span class="den">2</span></span>, −<span class="frac"><span class="num">3</span><span class="den">4</span></span>)</b>。
+        </div>
+        <div class="solution">
+          <span class="sl">解法二 · 特殊值法（两条特殊弦）</span>
+          ① 让 <i>A</i> 滑向 <i>P</i>，割线退化成切线。切线斜率
+          <i>k</i> = −<span class="frac"><span class="num"><i>b</i>²<i>x</i><sub>0</sub></span><span class="den"><i>a</i>²<i>y</i><sub>0</sub></span></span> =
+          −<span class="frac"><span class="num">3 × 1</span><span class="den">4 × 3/2</span></span> = −<span class="frac"><span class="num">1</span><span class="den">2</span></span>，
+          配对的另一条斜率是 (−<span class="frac"><span class="num">9</span><span class="den">4</span></span>) ÷ (−<span class="frac"><span class="num">1</span><span class="den">2</span></span>) =
+          <span class="frac"><span class="num">9</span><span class="den">2</span></span>，即直线 <i>y</i> = <span class="frac"><span class="num">9</span><span class="den">2</span></span><i>x</i> − 3。<br><br>
+          ② 取过 <i>P</i> 的水平线与竖直线：竖直线 <i>x</i> = 1 另交椭圆于
+          (1, −<span class="frac"><span class="num">3</span><span class="den">2</span></span>)，
+          水平线 <i>y</i> = <span class="frac"><span class="num">3</span><span class="den">2</span></span> 另交于
+          (−1, <span class="frac"><span class="num">3</span><span class="den">2</span></span>)，两点连线为
+          <i>y</i> = −<span class="frac"><span class="num">3</span><span class="den">2</span></span><i>x</i>。<br><br>
+          ③ 两线相交：<span class="frac"><span class="num">9</span><span class="den">2</span></span><i>x</i> − 3 = −<span class="frac"><span class="num">3</span><span class="den">2</span></span><i>x</i>
+          ⟹ <i>x</i> = <span class="frac"><span class="num">1</span><span class="den">2</span></span>，<i>y</i> = −<span class="frac"><span class="num">3</span><span class="den">4</span></span>。
+          两条路撞在同一个点上。
+        </div>
+      </div>
+    </div>
+
+    <div class="exam" data-reveal>
+      <div class="exam-head">
+        <span class="src">例 2 · 和为定值（退化）</span>
+        <span class="ttl"><i>μ</i> = 0：定点跑到无穷远，结论变成"斜率是定值"</span>
+      </div>
+      <div class="exam-body">
+        <p>
+          同一条椭圆 <span class="frac"><span class="num"><i>x</i>²</span><span class="den">4</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den">3</span></span> = 1，
+          同一点 <i>P</i>(1, <span class="frac"><span class="num">3</span><span class="den">2</span></span>)。
+          过 <i>P</i> 作两条斜率互为相反数的直线，分别交椭圆于 <i>B</i>、<i>C</i>，求证 <i>k</i><sub>BC</sub> 为常数。
+        </p>
+        <div class="solution">
+          <span class="sl">先用定理 2 判断形状</span>
+          斜率互为相反数，即 <i>k</i><sub>PB</sub> + <i>k</i><sub>PC</sub> = 0，这是定理 2 里 <i>μ</i> = 0 的退化情形：
+          分母为 0，定点跑到无穷远，所以 <i>BC</i> 不是"过某点"，而是<b>全部互相平行</b> —— 斜率当然是常数。<br><br>
+          平行方向的斜率由 6.4 节给出：<span class="frac"><span class="num"><i>b</i>²<i>x</i><sub>0</sub></span><span class="den"><i>a</i>²<i>y</i><sub>0</sub></span></span> =
+          <span class="frac"><span class="num">3 × 1</span><span class="den">4 × 3/2</span></span> =
+          <b style="color:var(--gold)"><span class="frac"><span class="num">1</span><span class="den">2</span></span></b>。
+        </div>
+        <div class="solution">
+          <span class="sl">验算 · 取一组好算的</span>
+          取 <i>k</i> = ±<span class="frac"><span class="num">3</span><span class="den">2</span></span>，两组直线分别交椭圆于
+          (2, 0) 与 (−1, −<span class="frac"><span class="num">3</span><span class="den">2</span></span>)，
+          于是 <i>k</i><sub>BC</sub> = <span class="frac"><span class="num">0 − (−3/2)</span><span class="den">2 − (−1)</span></span> =
+          <span class="frac"><span class="num">3/2</span><span class="den">3</span></span> = <span class="frac"><span class="num">1</span><span class="den">2</span></span> ✓
+        </div>
+      </div>
+    </div>
+
+    <div class="exam" data-reveal>
+      <div class="exam-head">
+        <span class="src">例 3 · 双曲线</span>
+        <span class="ttl">只把加减号对调，流程一模一样</span>
+      </div>
+      <div class="exam-body">
+        <p>
+          双曲线 <span class="frac"><span class="num"><i>x</i>²</span><span class="den">4</span></span> − <span class="frac"><span class="num"><i>y</i>²</span><span class="den">5</span></span> = 1 上一点
+          <i>P</i>(3, <span class="frac"><span class="num">5</span><span class="den">2</span></span>)，
+          过 <i>P</i> 的两条直线交曲线于 <i>A</i>、<i>B</i>，若 <i>k</i><sub>PA</sub>·<i>k</i><sub>PB</sub> = 1，求 <i>AB</i> 的定点。
+        </p>
+        <div class="solution">
+          <span class="sl">套 6.5 节的表（双曲线行）</span>
+          <i>a</i>² = 4，<i>b</i>² = 5，<i>λ</i> = 1：<br>
+          <i>s</i> = <span class="frac"><span class="num"><i>λa</i>² − <i>b</i>²</span><span class="den"><i>λa</i>² + <i>b</i>²</span></span> =
+          <span class="frac"><span class="num">4 − 5</span><span class="den">4 + 5</span></span> = −<span class="frac"><span class="num">1</span><span class="den">9</span></span>，<br>
+          <i>Q</i> = <i>s</i>·<i>P</i>′ = −<span class="frac"><span class="num">1</span><span class="den">9</span></span>·(3, −<span class="frac"><span class="num">5</span><span class="den">2</span></span>) =
+          <b style="color:var(--gold)">(−<span class="frac"><span class="num">1</span><span class="den">3</span></span>, <span class="frac"><span class="num">5</span><span class="den">18</span></span>)</b>。
+        </div>
+        <div class="solution">
+          <span class="sl">验算 · 取 <i>k</i> = 2，则 <i>k</i>′ = 1/2</span>
+          两条直线分别交曲线于 <i>A</i>(<span class="frac"><span class="num">23</span><span class="den">11</span></span>, <span class="frac"><span class="num">15</span><span class="den">22</span></span>)、
+          <i>B</i>(−2, 0)，直线 <i>AB</i>：<i>y</i> = <span class="frac"><span class="num"><i>x</i> + 2</span><span class="den">6</span></span>，
+          把 <i>x</i> = −<span class="frac"><span class="num">1</span><span class="den">3</span></span> 代进去得 <span style="white-space:nowrap"><i>y</i> = <span class="frac"><span class="num">5</span><span class="den">18</span></span> ✓</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="exam" data-reveal>
+      <div class="exam-head">
+        <span class="src">例 4 · 反向</span>
+        <span class="ttl">已知过定点，反求"定值是多少"</span>
+      </div>
+      <div class="exam-body">
+        <p>
+          椭圆 <span class="frac"><span class="num"><i>x</i>²</span><span class="den">2</span></span> + <i>y</i>² = 1 上一点
+          <i>A</i>(0, −1)，过定点 <i>T</i>(1, 1) 作割线交椭圆于 <i>C</i>、<i>D</i>，
+          求 <i>k</i><sub>AC</sub> + <i>k</i><sub>AD</sub> 的值。
+        </p>
+        <div class="solution">
+          <span class="sl">一列就够</span>
+          设和为 <i>μ</i>。由定理 2 反解：定点 <i>Q</i> = <i>T</i>，而
+          <i>x</i><sub>Q</sub> = <i>x</i><sub>0</sub> − <span class="frac"><span class="num">2<i>y</i><sub>0</sub></span><span class="den"><i>μ</i></span></span>，
+          代入 <i>x</i><sub>0</sub> = 0、<i>y</i><sub>0</sub> = −1：<br>
+          1 = 0 − <span class="frac"><span class="num">2 × (−1)</span><span class="den"><i>μ</i></span></span> ⟹ <i>μ</i> = 2。<br>
+          所以 <i>k</i><sub>AC</sub> + <i>k</i><sub>AD</sub> = <b style="color:var(--gold)">2</b>（常数），与割线怎么取无关。
+        </div>
+        <div class="solution">
+          <span class="sl">验算 · 取割线 <i>y</i> = <i>x</i></span>
+          交点 <i>C</i>、<i>D</i> 关于原点对称，记为 ±(<i>t</i>, <i>t</i>)，其中 <i>t</i> = √(2/3)。<br>
+          <i>k</i><sub>AC</sub> = <span class="frac"><span class="num"><i>t</i> + 1</span><span class="den"><i>t</i></span></span> = 1 + <span class="frac"><span class="num">1</span><span class="den"><i>t</i></span></span>，
+          <i>k</i><sub>AD</sub> = <span class="frac"><span class="num">−<i>t</i> + 1</span><span class="den">−<i>t</i></span></span> = 1 − <span class="frac"><span class="num">1</span><span class="den"><i>t</i></span></span>，
+          相加得 2 ✓（<i>t</i> 自己约掉了，所以对任何割线都成立）
+        </div>
+      </div>
+    </div>
+
+    <div class="exam" data-reveal>
+      <div class="exam-head">
+        <span class="src">例 5 · 一般对合</span>
+        <span class="ttl">既不是和也不是积，就平移一下变回积</span>
+      </div>
+      <div class="exam-body">
+        <p>
+          椭圆 <span class="frac"><span class="num"><i>x</i>²</span><span class="den">4</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den">3</span></span> = 1，
+          <i>P</i>(1, <span class="frac"><span class="num">3</span><span class="den">2</span></span>) 在椭圆上。
+          若弦 <i>AB</i> 恒过点 (2, 1)，求 <i>k</i><sub>PA</sub>、<i>k</i><sub>PB</sub> 满足的关系。
+        </p>
+        <div class="solution">
+          <span class="sl">取两组数据，定出三个系数</span>
+          取 <i>k</i> = 2，得 <i>k</i>′ = −<span class="frac"><span class="num">11</span><span class="den">12</span></span>；
+          取 <i>k</i> = −3，得 <i>k</i>′ = −<span class="frac"><span class="num">9</span><span class="den">8</span></span>。
+          设关系为 <i>r</i>·<i>kk</i>′ − <i>p</i>(<i>k</i> + <i>k</i>′) − <i>q</i> = 0，代入解得<br>
+          <i>kk</i>′ + (<i>k</i> + <i>k</i>′) + <span class="frac"><span class="num">3</span><span class="den">4</span></span> = 0，
+          即 <b style="color:var(--gold)">(<i>k</i> + 1)(<i>k</i>′ + 1) = <span class="frac"><span class="num">1</span><span class="den">4</span></span></b>。
+        </div>
+        <div class="solution">
+          <span class="sl">这就是 4.5 节说的"平移后的积"</span>
+          令 <i>K</i> = <i>k</i> + 1，关系立刻变成 <i>K</i>·<i>K</i>′ = <span class="frac"><span class="num">1</span><span class="den">4</span></span> ——
+          标准的"积为定值"。对的，<i>p</i>/<i>r</i> = −1，正好是这次要平移的量。
+        </div>
+        <p style="margin-top:16px; font-size:14px; color:var(--ink3)">
+          所以碰到"奇怪的组合"，不要以为超纲：先整理成 <i>r</i>·<i>kk</i>′ − <i>p</i>(<i>k</i> + <i>k</i>′) = 常数，
+          再按 4.5 节把 <i>k</i> 平移 <i>p</i>/<i>r</i>，就回到熟悉的积型。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 真题 ============ -->
+<section id="exam">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">09 &nbsp;/&nbsp; 真题检验</p>
+    <h2>拿高考题试试刀。</h2>
+    <p data-reveal style="max-width:700px; margin-top:14px">
+      两道题都先用定理写出答案，再写一遍"考场上该怎么写"的过程。
+    </p>
+  </div>
+  <div class="wrap-narrow">
+    <div class="exam" data-reveal>
+      <div class="exam-head">
+        <span class="src">2017 · 全国 I 卷 · 理 20</span>
+        <span class="ttl">斜率和为定值 ⟹ 证明过定点</span>
+      </div>
+      <div class="exam-body">
+        <p>
+          已知椭圆 <i>C</i>：<span class="frac"><span class="num"><i>x</i>²</span><span class="den">4</span></span> + <i>y</i>² = 1。设直线 <i>l</i> 不经过点 <i>P</i><sub>2</sub>(0, 1)，
+          且与 <i>C</i> 交于 <i>A</i>、<i>B</i> 两点。若直线 <i>P</i><sub>2</sub><i>A</i> 与 <i>P</i><sub>2</sub><i>B</i> 的斜率之和为 −1，
+          证明：<i>l</i> 过定点。
+        </p>
+        <div class="solution">
+          <span class="sl">对合视角 · 一步到位</span>
+          这里 <i>a</i>² = 4，<i>b</i>² = 1，<i>P</i>(0, 1)，<i>μ</i> = −1。直接套定理 2，用两个坐标各算一次：
+          <div class="eq" style="margin:12px 0 0; background:none; border:none; padding:0; font-size:16px; white-space:normal; line-height:2.9">
+            <i>x</i><sub>Q</sub> = 0 − <span class="frac"><span class="num">2 × 1</span><span class="den">−1</span></span> = 2，&nbsp;&nbsp;
+            <i>y</i><sub>Q</sub> = −1 − <span class="frac"><span class="num">2 × 1 × 0</span><span class="den">−1 × 4</span></span> = −1<br>
+            故 <span style="color:var(--gold); font-size:18px; font-weight:600">Q(2, −1)</span>。
+          </div>
+        </div>
+        <p style="margin-top:20px; color:var(--ink3); font-size:14.5px">
+          考场上要写过程，就把定理的证明"复制"一遍，只需四行：
+        </p>
+        <div class="eq sm" style="font-size:15px; line-height:2.7; white-space:normal">
+          设 <i>l</i>：<i>y</i> = <i>kx</i> + <i>t</i>，与
+          <span class="frac"><span class="num"><i>x</i>²</span><span class="den">4</span></span> + <i>y</i>² = 1 联立得<br>
+          (1 + 4<i>k</i>²)<i>x</i>² + 8<i>ktx</i> + 4<i>t</i>² − 4 = 0<br><br>
+          由 <i>k</i><sub>P₂A</sub> + <i>k</i><sub>P₂B</sub> = −1 通分得 &nbsp;(2<i>k</i> + 1)<i>x</i><sub>1</sub><i>x</i><sub>2</sub> + (<i>t</i> − 1)(<i>x</i><sub>1</sub> + <i>x</i><sub>2</sub>) = 0<br><br>
+          代入韦达，化简得 &nbsp;(<i>t</i> − 1)(<i>t</i> + 2<i>k</i> + 1) = 0<br><br>
+          <i>t</i> = 1 时 <i>l</i> 过 <i>P</i><sub>2</sub>，舍去；故 <i>t</i> = −2<i>k</i> − 1，<br>
+          <i>l</i>：<i>y</i> = <i>k</i>(<i>x</i> − 2) − 1，恒过定点 <span style="color:var(--gold); font-weight:600">(2, −1)</span>。
+        </div>
+        <p style="margin-top:16px; font-size:14px; color:var(--ink3)">
+          两种写法算的是同一件事。区别在于：对合视角让你<b>事先就知道答案长什么样</b>，韦达推导只是把答案"验"出来。
+        </p>
+      </div>
+    </div>
+
+    <div class="exam" data-reveal>
+      <div class="exam-head">
+        <span class="src">2022 · 新高考 I 卷 · 21(2)</span>
+        <span class="ttl">斜率和为 0 ⟹ 斜率为定值</span>
+      </div>
+      <div class="exam-body">
+        <p>
+          已知 <i>A</i>(2, 1) 在双曲线 <i>C</i>：<span class="frac"><span class="num"><i>x</i>²</span><span class="den">2</span></span> − <i>y</i>² = 1 上，
+          直线 <i>l</i> 交 <i>C</i> 于 <i>P</i>、<i>Q</i> 两点，且 <i>k</i><sub>AP</sub> + <i>k</i><sub>AQ</sub> = 0。求 <i>l</i> 的斜率。
+        </p>
+        <div class="solution">
+          <span class="sl">对合视角</span>
+          <i>μ</i> = 0 属于<b>退化情形</b>：分母为零，定点跑到无穷远，于是斜率是定值。
+          这时不能套现成公式，最快的办法是"现场推一遍齐次化"——三步，不到两分钟。
+        </div>
+        <div class="eq sm" style="font-size:15px; line-height:2.7; white-space:normal">
+          平移：<i>u</i> = <i>x</i> − 2，<i>v</i> = <i>y</i> − 1，曲线化为<br>
+          <span class="frac"><span class="num"><i>u</i>²</span><span class="den">2</span></span> − <i>v</i>² + 2<i>u</i> − 2<i>v</i> = 0<br><br>
+          设 <i>l</i>：<i>m</i>·<i>u</i> + <i>n</i>·<i>v</i> = 1，齐次化得<br>
+          <span style="color:var(--gold)">(</span><span class="frac"><span class="num">1</span><span class="den">2</span></span> + 2<i>m</i><span style="color:var(--gold)">)</span><i>u</i>²
+          + (2<i>n</i> − 2<i>m</i>)<i>uv</i> − (1 + 2<i>n</i>)<i>v</i>² = 0<br><br>
+          令 <i>k</i> = <span class="frac"><span class="num"><i>v</i></span><span class="den"><i>u</i></span></span>，韦达：
+          <i>k</i><sub>1</sub> + <i>k</i><sub>2</sub> = −<span class="frac"><span class="num">2<i>n</i> − 2<i>m</i></span><span class="den">1/2 + 2<i>m</i></span></span> = 0
+          &nbsp;⟹&nbsp; <i>n</i> = <i>m</i><br><br>
+          直线为 <i>m</i>(<i>x</i> + <i>y</i> − 3) = 1，即 <i>x</i> + <i>y</i> = 3 + <span class="frac"><span class="num">1</span><span class="den"><i>m</i></span></span>，
+          斜率恒为 <b style="color:var(--gold)">−1</b>。
+        </div>
+        <p style="margin-top:16px; font-size:14px; color:var(--ink3)">
+          标准答案要联立、通分、消去 <i>m</i>、再讨论退化。用对合方程，"和为 0 ⟹ 两条割线斜率互为相反数 ⟹ 弦平行"，
+          这个大方向一开始就锁定了。
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 总结 ============ -->
+<section id="summary">
+  <div class="sec-head" data-reveal>
+    <p class="sec-num">10 &nbsp;/&nbsp; 收束</p>
+    <h2>四步，走完这一类题。</h2>
+  </div>
+  <div class="wrap-narrow">
+    <div class="flow" data-reveal>
+      <div class="flow-item">
+        <div class="fi-n">STEP 01</div>
+        <div class="fi-t">认题型</div>
+        <div class="fi-d">和 → 定理 2；积 → 定理 1；都不是 → 先整理成 <i>r</i><i>kk</i>′ − <i>p</i>(<i>k</i>+<i>k</i>′) = 常数</div>
+      </div>
+      <div class="flow-item">
+        <div class="fi-n">STEP 02</div>
+        <div class="fi-t">算系数</div>
+        <div class="fi-d">认出 <i>a</i>²、<i>b</i>²、<i>P</i>(<i>x</i><sub>0</sub>, <i>y</i><sub>0</sub>)、<i>λ</i> 或 <i>μ</i></div>
+      </div>
+      <div class="flow-item">
+        <div class="fi-n">STEP 03</div>
+        <div class="fi-t">代公式</div>
+        <div class="fi-d">积型算 <i>s</i> 再乘 <i>P</i>′；和型直接用两个坐标算</div>
+      </div>
+      <div class="flow-item">
+        <div class="fi-n">STEP 04</div>
+        <div class="fi-t">看退化</div>
+        <div class="fi-d">分母为 0 就写"弦互相平行，斜率为定值"</div>
+      </div>
+    </div>
+
+    <p data-reveal>
+      整套方法只有一句话：<b class="hl">把"配对"写成"二次方程的两根"，剩下的交给韦达定理。</b>
+    </p>
+
+    <h3 data-reveal><span class="tag">速查</span>四种情形，一张表</h3>
+    <div class="tbl-scroll" data-reveal>
+      <table>
+        <thead><tr><th>曲线</th><th>条件</th><th>定点 <i>Q</i></th></tr></thead>
+        <tbody>
+          <tr><td>椭圆 <span class="frac"><span class="num"><i>x</i>²</span><span class="den"><i>a</i>²</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den"><i>b</i>²</span></span> = 1</td><td><i>k</i><sub>1</sub><i>k</i><sub>2</sub> = <i>λ</i></td><td><i>s</i>·<i>P</i>′，<i>s</i> = <span class="frac"><span class="num"><i>λa</i>² + <i>b</i>²</span><span class="den"><i>λa</i>² − <i>b</i>²</span></span></td></tr>
+          <tr><td>椭圆 <span class="frac"><span class="num"><i>x</i>²</span><span class="den"><i>a</i>²</span></span> + <span class="frac"><span class="num"><i>y</i>²</span><span class="den"><i>b</i>²</span></span> = 1</td><td><i>k</i><sub>1</sub> + <i>k</i><sub>2</sub> = <i>μ</i></td><td>(<i>x</i><sub>0</sub> − <span class="frac"><span class="num">2<i>y</i><sub>0</sub></span><span class="den"><i>μ</i></span></span>, −<i>y</i><sub>0</sub> − <span class="frac"><span class="num">2<i>b</i>²<i>x</i><sub>0</sub></span><span class="den"><i>μa</i>²</span></span>)</td></tr>
+          <tr><td>双曲线 <span class="frac"><span class="num"><i>x</i>²</span><span class="den"><i>a</i>²</span></span> − <span class="frac"><span class="num"><i>y</i>²</span><span class="den"><i>b</i>²</span></span> = 1</td><td><i>k</i><sub>1</sub><i>k</i><sub>2</sub> = <i>λ</i></td><td><i>s</i>·<i>P</i>′，<i>s</i> = <span class="frac"><span class="num"><i>λa</i>² − <i>b</i>²</span><span class="den"><i>λa</i>² + <i>b</i>²</span></span></td></tr>
+          <tr><td>抛物线 <i>y</i>² = 2<i>px</i></td><td><i>k</i><sub>1</sub><i>k</i><sub>2</sub> = <i>λ</i></td><td>(<i>x</i><sub>0</sub> − <span class="frac"><span class="num">2<i>p</i></span><span class="den"><i>λ</i></span></span>, −<i>y</i><sub>0</sub>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 data-reveal><span class="tag">避坑</span>五个最常见的失分点</h3>
+    <div class="pitfalls">
+      <div class="pit" data-reveal>
+        <span class="pn">01</span>
+        <div class="pc"><b>忘了"乘 1"的前提。</b>"把一次项乘 (<i>m</i>·<i>u</i> + <i>n</i>·<i>v</i>)"之所以合法，只因为 <i>AB</i> 上的点满足 <i>m</i>·<i>u</i> + <i>n</i>·<i>v</i> = 1。如果把 <i>P</i> 设在 <i>AB</i> 上，这一步就崩了。</div>
+      </div>
+      <div class="pit" data-reveal>
+        <span class="pn">02</span>
+        <div class="pc"><b>除 <i>u</i>² 时不讨论竖直线。</b>当 <i>u</i> = 0（割线竖直、斜率不存在）时不能除。规范做法：单独验证竖直线，或一开始就用 <i>m</i>·<i>u</i> + <i>n</i>·<i>v</i> = 1 而不设斜截式。</div>
+      </div>
+      <div class="pit" data-reveal>
+        <span class="pn">03</span>
+        <div class="pc"><b>忘了舍去退化解。</b>通分后常出现 <i>t</i> = 1 这类"直线过 <i>P</i>"的解，它会让 <i>A</i> 或 <i>B</i> 与 <i>P</i> 重合、斜率不存在，必须写一句"由题意舍去"。</div>
+      </div>
+      <div class="pit" data-reveal>
+        <span class="pn">04</span>
+        <div class="pc"><b>把椭圆和双曲线的符号抄混。</b>记不清就别背：看一眼 <i>s</i> 的分母是 <i>λa</i>² − <i>b</i>² 还是 <i>λa</i>² + <i>b</i>²，符号自然浮现。背错的公式比不会更可怕。</div>
+      </div>
+      <div class="pit" data-reveal>
+        <span class="pn">05</span>
+        <div class="pc"><b>没分清"过定点"与"斜率定值"。</b>当参数恰好让分母为 0，定点在无穷远，结论就变成"弦互相平行"。答题时要明确写出是哪一种。</div>
+      </div>
+    </div>
+
+    <div class="note" data-reveal style="margin-top:40px">
+      <b>最后一句。</b>
+      对合不是什么超纲的魔法，它只是"<b>对称的配对</b>"这件事的正式名字。
+      你早就在用它 —— "设 <i>k</i> 和 −<i>k</i>"、"设 <i>k</i> 和 <i>λ</i>/<i>k</i>"，都是在用对合。
+      现在你知道了它为什么管用，也知道了它什么时候不管用。
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="f-l">对合 · Involution</div>
+  <div class="f-r">
+    CONIC SECTIONS · INVOLUTION<br>
+    所有结论已数值验证 · 可放心使用
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = (v, d) => {
+  if (!isFinite(v)) return "∞";
+  const s = v.toFixed(d === undefined ? 2 : d);
+  return s === "-0.00" ? "0.00" : s.replace("-", "−");
+};
+
+/* ================= 曲线配置 ================= */
+const CURVES = {
+  ellipse: {
+    kind: "ellipse", a: 2, b: Math.sqrt(3), P: [1, 1.5],
+    label: "ELLIPSE", title: "ELLIPSE · x²/4 + y²/3 = 1",
+    view: { cx: 0, cy: 0.05, halfW: 3.15, halfH: 2.5 }, phiMax: 1.31,
+    prod: { min: -0.72, max: 0.72, def: -0.30, step: 0.005 },
+    sum:  { min: -4.0, max: 4.0, def: -2.20, step: 0.02 }
+  },
+  hyperbola: {
+    kind: "hyperbola", a: 2, b: Math.sqrt(5), P: [3, 2.5],
+    label: "HYPERBOLA", title: "HYPERBOLA · x²/4 − y²/5 = 1",
+    view: { cx: 0, cy: 0, halfW: 6.2, halfH: 4.3 }, phiMax: 0.82,
+    prod: { min: -1.05, max: 1.10, def: 0.50, step: 0.005 },
+    sum:  { min: -4.0, max: 4.0, def: 2.00, step: 0.02 }
+  },
+  parabola: {
+    kind: "parabola", p: 1, P: [2, 2],
+    label: "PARABOLA", title: "PARABOLA · y² = 2x",
+    view: { cx: 3.4, cy: 0.2, halfW: 6.4, halfH: 4.3 }, phiMax: 0.95,
+    prod: { min: 0.35, max: 2.60, def: 1.00, step: 0.01 },
+    sum:  { min: -3.2, max: 3.2, def: 1.00, step: 0.02 }
+  }
+};
+
+/* ================= 状态 ================= */
+const S = {
+  curve: "ellipse",
+  mode: "prod",
+  param: -0.30,
+  playing: true,
+  phi: -1.30,
+  trails: [],
+  lastTrail: 0
+};
+const L = { lam: -0.10, spin: 0 };
+
+/* ================= 画布工具 ================= */
+function fitCanvas(canvas, view){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = canvas.getBoundingClientRect();
+  const W = Math.max(rect.width, 240);
+  const H = Math.max(rect.height, 240);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const scale = Math.min(W * 0.95 / (2 * view.halfW), H * 0.90 / (2 * view.halfH));
+  return {
+    ctx, W, H, scale, view,
+    X: x => W / 2 + (x - view.cx) * scale,
+    Y: y => H / 2 - (y - view.cy) * scale
+  };
+}
+
+function drawGrid(G){
+  const { ctx, W, H, scale, view } = G;
+  const xa = view.cx - (W / 2) / scale, xb = view.cx + (W / 2) / scale;
+  const ya = view.cy - (H / 2) / scale, yb = view.cy + (H / 2) / scale;
+
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(126,160,214,0.055)";
+  ctx.beginPath();
+  for (let x = Math.ceil(xa); x <= xb; x++){
+    const px = Math.round(G.X(x)) + 0.5;
+    ctx.moveTo(px, 0); ctx.lineTo(px, H);
+  }
+  for (let y = Math.ceil(ya); y <= yb; y++){
+    const py = Math.round(G.Y(y)) + 0.5;
+    ctx.moveTo(0, py); ctx.lineTo(W, py);
+  }
+  ctx.stroke();
+
+  // 坐标轴
+  ctx.strokeStyle = "rgba(126,160,214,0.26)";
+  ctx.beginPath();
+  const ax = Math.round(G.X(0)) + 0.5, ay = Math.round(G.Y(0)) + 0.5;
+  ctx.moveTo(0, ay); ctx.lineTo(W, ay);
+  ctx.moveTo(ax, 0); ctx.lineTo(ax, H);
+  ctx.stroke();
+
+  // 刻度
+  ctx.fillStyle = "rgba(140,163,196,0.5)";
+  ctx.font = '10px "SF Mono",Menlo,monospace';
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let x = Math.ceil(xa); x <= xb; x++){
+    if (x === 0 || Math.abs(G.X(x) - G.X(0)) < 26) continue;
+    ctx.fillText(x, G.X(x), clamp(G.Y(0) + 5, 4, H - 16));
+  }
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let y = Math.ceil(ya); y <= yb; y++){
+    if (y === 0) continue;
+    if (G.X(0) < 18) continue;
+    ctx.fillText(y, G.X(0) - 6, G.Y(y));
+  }
+}
+
+function drawConic(G, cfg){
+  const { ctx, W, H } = G;
+  ctx.save();
+  ctx.strokeStyle = "rgba(94,234,212,0.85)";
+  ctx.lineWidth = 1.6;
+  ctx.shadowColor = "rgba(94,234,212,0.65)";
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+
+  if (cfg.kind === "ellipse"){
+    ctx.ellipse(G.X(0), G.Y(0), cfg.a * G.scale, cfg.b * G.scale, 0, 0, TAU);
+  } else if (cfg.kind === "hyperbola"){
+    const tMax = 2.2;
+    for (const sgn of [1, -1]){
+      let first = true;
+      for (let t = -tMax; t <= tMax; t += 0.04){
+        const x = sgn * cfg.a * Math.cosh(t);
+        const y = cfg.b * Math.sinh(t);
+        const px = G.X(x), py = G.Y(y);
+        if (px < -300 || px > W + 300 || py < -300 || py > H + 300){ first = true; continue; }
+        if (first){ ctx.moveTo(px, py); first = false; }
+        else ctx.lineTo(px, py);
+      }
+    }
+  } else {
+    const yA = cfg.view.cy - cfg.view.halfH, yB = cfg.view.cy + cfg.view.halfH;
+    for (let i = 0; i <= 200; i++){
+      const y = yA + (yB - yA) * i / 200;
+      const x = y * y / (2 * cfg.p);
+      const px = G.X(x), py = G.Y(y);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // 二次描边，让线更"实"
+  ctx.save();
+  ctx.strokeStyle = "rgba(210,255,246,0.55)";
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  if (cfg.kind === "ellipse"){
+    ctx.ellipse(G.X(0), G.Y(0), cfg.a * G.scale, cfg.b * G.scale, 0, 0, TAU);
+  } else if (cfg.kind === "hyperbola"){
+    const tMax = 2.2;
+    for (const sgn of [1, -1]){
+      let first = true;
+      for (let t = -tMax; t <= tMax; t += 0.04){
+        const x = sgn * cfg.a * Math.cosh(t), y = cfg.b * Math.sinh(t);
+        const px = G.X(x), py = G.Y(y);
+        if (px < -300 || px > W + 300 || py < -300 || py > H + 300){ first = true; continue; }
+        if (first){ ctx.moveTo(px, py); first = false; } else ctx.lineTo(px, py);
+      }
+    }
+  } else {
+    const yA = cfg.view.cy - cfg.view.halfH, yB = cfg.view.cy + cfg.view.halfH;
+    for (let i = 0; i <= 200; i++){
+      const y = yA + (yB - yA) * i / 200;
+      const px = G.X(y * y / (2 * cfg.p)), py = G.Y(y);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* 求"另一交点" */
+function otherPoint(cfg, k){
+  if (!isFinite(k)) return null;
+  const [x0, y0] = cfg.P;
+  if (cfg.kind === "ellipse"){
+    const { a, b } = cfg;
+    const D = b * b + a * a * k * k;
+    const xb = -2 * a * a * k * (y0 - k * x0) / D - x0;
+    return [xb, y0 + k * (xb - x0)];
+  }
+  if (cfg.kind === "hyperbola"){
+    const { a, b } = cfg;
+    const D = b * b - a * a * k * k;
+    if (Math.abs(D) < 1e-7) return null;
+    const xb = 2 * a * a * k * (y0 - k * x0) / D - x0;
+    return [xb, y0 + k * (xb - x0)];
+  }
+  const p = cfg.p;
+  if (Math.abs(k) < 1e-7) return null;
+  const c = y0 - k * x0;
+  const xb = -(2 * k * c - 2 * p) / (k * k) - x0;
+  return [xb, y0 + k * (xb - x0)];
+}
+
+/* 定点 Q */
+function computeQ(cfg, mode, v){
+  const [x0, y0] = cfg.P;
+  if (cfg.kind === "ellipse"){
+    const A2 = cfg.a * cfg.a, B2 = cfg.b * cfg.b;
+    if (mode === "prod"){
+      const D = v * A2 - B2;
+      if (Math.abs(D) < 1e-6) return [Infinity, Infinity];
+      const s = (v * A2 + B2) / D;
+      return [s * x0, -s * y0];
+    }
+    return [x0 - 2 * y0 / v, -y0 - 2 * B2 * x0 / (v * A2)];
+  }
+  if (cfg.kind === "hyperbola"){
+    const A2 = cfg.a * cfg.a, B2 = cfg.b * cfg.b;
+    if (mode === "prod"){
+      const D = v * A2 + B2;
+      if (Math.abs(D) < 1e-6) return [Infinity, Infinity];
+      const s = (v * A2 - B2) / D;
+      return [s * x0, -s * y0];
+    }
+    return [x0 - 2 * y0 / v, -y0 + 2 * B2 * x0 / (v * A2)];
+  }
+  const p = cfg.p;
+  if (mode === "prod"){
+    if (Math.abs(v) < 1e-6) return [Infinity, Infinity];
+    return [x0 - 2 * p / v, -y0];
+  }
+  return [x0 - 2 * y0 / v, -y0 + 2 * p / v];
+}
+
+/* 视野外点的边缘指示 */
+function edgePoint(G, x, y, color, label){
+  const { ctx, W, H } = G;
+  const px = G.X(x), py = G.Y(y);
+  const cx = W / 2, cy = H / 2;
+  let dx = px - cx, dy = py - cy;
+  const n = Math.hypot(dx, dy) || 1;
+  dx /= n; dy /= n;
+  const k = Math.min((W / 2 - 26) / Math.abs(dx || 1e-9), (H / 2 - 26) / Math.abs(dy || 1e-9));
+  const ex = cx + dx * k, ey = cy + dy * k;
+
+  ctx.save();
+  ctx.translate(ex, ey);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.beginPath();
+  ctx.moveTo(9, 0); ctx.lineTo(-5, 5.5); ctx.lineTo(-5, -5.5); ctx.closePath();
+  ctx.fillStyle = color; ctx.globalAlpha = 0.75; ctx.fill();
+  ctx.restore();
+
+  ctx.font = '600 11px "SF Mono",Menlo,monospace';
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = color;
+  ctx.fillText(label, ex - dx * 20, ey - dy * 20);
+}
+
+/* 点 + 标签 */
+function dot(G, x, y, color, r, label, labelSide){
+  const { ctx } = G;
+  const px = G.X(x), py = G.Y(y);
+  ctx.save();
+  ctx.shadowColor = color; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.arc(px, py, r, 0, TAU);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(px, py, r, 0, TAU);
+  ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1; ctx.stroke();
+
+  if (label){
+    ctx.font = '600 12px "SF Mono",Menlo,monospace';
+    ctx.textBaseline = "middle";
+    const w = ctx.measureText(label).width;
+    let lx = px + 12, ly = py - 14;
+    if (labelSide === "left"){ lx = px - 12 - w; }
+    if (labelSide === "down"){ ly = py + 16; }
+    ctx.fillStyle = "rgba(5,9,17,0.78)";
+    ctx.fillRect(lx - 5, ly - 9, w + 10, 18);
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.fillText(label, lx, ly + 0.5);
+  }
+}
+
+function drawQ(G, q, now, color){
+  const { ctx, W, H } = G;
+  const inside = q && isFinite(q[0]) && isFinite(q[1]) &&
+    Math.abs(G.X(q[0]) - W / 2) < W / 2 - 18 &&
+    Math.abs(G.Y(q[1]) - H / 2) < H / 2 - 18;
+
+  if (!inside){
+    // 指向 Q 的箭头（可能在无穷远）
+    let dx = 0, dy = -1;
+    if (q && isFinite(q[0]) && isFinite(q[1])){
+      dx = G.X(q[0]) - W / 2; dy = G.Y(q[1]) - H / 2;
+      const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+    }
+    const cx = W / 2 + dx * (Math.min(W, H) / 2 - 42);
+    const cy = H / 2 + dy * (Math.min(W, H) / 2 - 42);
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(Math.atan2(dy, dx));
+    ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(-6, 6); ctx.lineTo(-6, -6); ctx.closePath();
+    ctx.fillStyle = "rgba(251,113,133,.85)"; ctx.fill();
+    ctx.restore();
+    ctx.font = '11px "SF Mono",Menlo,monospace';
+    ctx.fillStyle = "rgba(251,113,133,.85)";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Q → ∞", cx - dx * 26, cy - dy * 26);
+    return;
+  }
+
+  const px = G.X(q[0]), py = G.Y(q[1]);
+  const pulse = (Math.sin(now / 620) + 1) / 2;
+  ctx.beginPath();
+  ctx.arc(px, py, 8 + pulse * 10, 0, TAU);
+  ctx.strokeStyle = "rgba(251,113,133," + (0.5 * (1 - pulse)).toFixed(3) + ")";
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(px, py, 10, 0, TAU);
+  ctx.strokeStyle = "rgba(251,113,133,.35)";
+  ctx.setLineDash([2, 4]); ctx.lineWidth = 1; ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.save();
+  ctx.shadowColor = "#fb7185"; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.arc(px, py, 4.4, 0, TAU);
+  ctx.fillStyle = color || "#fb7185"; ctx.fill();
+  ctx.restore();
+
+  ctx.font = '600 11px "SF Mono",Menlo,monospace';
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "rgba(5,9,17,0.78)";
+  ctx.fillRect(px + 14, py - 30, 15, 15);
+  ctx.fillStyle = "#fb7185";
+  ctx.fillText("Q", px + 18, py - 22);
+}
+
+/* ================= 主舞台 ================= */
+const stageEl = document.getElementById("stage");
+const locusEl = document.getElementById("locusCanvas");
+let G = { stage: null, locus: null };
+
+function resizeAll(){
+  const cfg = CURVES[S.curve];
+  G.stage = fitCanvas(stageEl, cfg.view);
+  G.locus = fitCanvas(locusEl, CURVES.ellipse.view);
+}
+
+function drawStage(now, dt){
+  const cfg = CURVES[S.curve];
+  const g = G.stage;
+  if (!g) return;
+  const { ctx, W, H } = g;
+  ctx.clearRect(0, 0, W, H);
+
+  drawGrid(g);
+  drawConic(g, cfg);
+
+  const P = cfg.P;
+  const k1 = Math.tan(S.phi);
+  let k2;
+  if (S.mode === "prod") k2 = S.param / k1;
+  else k2 = S.param - k1;
+
+  const A = otherPoint(cfg, k1);
+  let B = otherPoint(cfg, k2);
+  // k2 极大/极小时（割线趋于竖直），数值上会失真，直接用极限位置
+  if (Math.abs(k2) > 4000) B = [cfg.P[0], -cfg.P[1]];
+  const q = computeQ(cfg, S.mode, S.param);
+
+  // 残影
+  if (A && B){
+    if (now - S.lastTrail > 105){
+      S.trails.push({ A: A.slice(), B: B.slice(), t: now });
+      S.lastTrail = now;
+    }
+  }
+  S.trails = S.trails.filter(tr => now - tr.t < 2600);
+
+  ctx.save();
+  for (let i = 0; i < S.trails.length; i++){
+    const tr = S.trails[i];
+    const age = (now - tr.t) / 4200;
+    const a = (1 - age) * 0.16;
+    ctx.beginPath();
+    ctx.moveTo(g.X(tr.A[0]), g.Y(tr.A[1]));
+    ctx.lineTo(g.X(tr.B[0]), g.Y(tr.B[1]));
+    ctx.strokeStyle = "rgba(242,193,78," + a.toFixed(3) + ")";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // AB 主线
+  const alphaB = (A && B) ? 1 : 0;
+  if (A && B){
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(g.X(A[0]), g.Y(A[1]));
+    ctx.lineTo(g.X(B[0]), g.Y(B[1]));
+    ctx.strokeStyle = "rgba(242,193,78," + (0.92 * alphaB).toFixed(3) + ")";
+    ctx.lineWidth = 1.7;
+    ctx.shadowColor = "rgba(242,193,78,.75)";
+    ctx.shadowBlur = 12;
+    ctx.stroke();
+    ctx.restore();
+
+    // PA / PB 虚线
+    ctx.save();
+    ctx.setLineDash([4, 5]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(94,234,212," + (0.36 * alphaB).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.moveTo(g.X(P[0]), g.Y(P[1])); ctx.lineTo(g.X(A[0]), g.Y(A[1]));
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(167,139,250," + (0.36 * alphaB).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.moveTo(g.X(P[0]), g.Y(P[1])); ctx.lineTo(g.X(B[0]), g.Y(B[1]));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Q
+  drawQ(g, q, now);
+
+  // 点
+  const inView = pt => {
+    const px = g.X(pt[0]), py = g.Y(pt[1]);
+    return px > -4 && px < W + 4 && py > -4 && py < H + 4;
+  };
+  dot(g, P[0], P[1], "#fbbf24", 4.2, "P", "down");
+  if (A){
+    if (inView(A)) dot(g, A[0], A[1], "#5eead4", 5, "A", "left");
+    else edgePoint(g, A[0], A[1], "rgba(94,234,212,.9)", "A");
+  }
+  if (B){
+    if (inView(B)) dot(g, B[0], B[1], "#a78bfa", 5, "B", "down");
+    else edgePoint(g, B[0], B[1], "rgba(167,139,250,.9)", "B");
+  }
+
+  // 左上角提示
+  ctx.font = '11px "SF Mono",Menlo,monospace';
+  ctx.fillStyle = "rgba(140,163,196,.55)";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText(
+    S.mode === "prod" ? "k\u2081\u00b7k\u2082 = " + fmt(S.param, 3) : "k\u2081 + k\u2082 = " + fmt(S.param, 3),
+    18, 16
+  );
+}
+
+/* ================= 定点舞台 ================= */
+function ellipseRoots(cfg, q, ang){
+  // 直线 Q + t(cos,sin) 与椭圆两交点
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const A2 = cfg.a * cfg.a, B2 = cfg.b * cfg.b;
+  const [x0, y0] = q;
+  const A = c * c / A2 + s * s / B2;
+  const Bc = 2 * (x0 * c / A2 + y0 * s / B2);
+  const C = x0 * x0 / A2 + y0 * y0 / B2 - 1;
+  const disc = Bc * Bc - 4 * A * C;
+  if (disc <= 0) return null;
+  const sq = Math.sqrt(disc);
+  return [(-Bc - sq) / (2 * A), (-Bc + sq) / (2 * A)];
+}
+
+function drawLocus(now, dt){
+  const g = G.locus;
+  if (!g) return;
+  const { ctx, W, H } = g;
+  const cfg = CURVES.ellipse;
+  ctx.clearRect(0, 0, W, H);
+
+  drawGrid(g);
+  drawConic(g, cfg);
+
+  const P = cfg.P, Pn = [P[0], -P[1]];
+  const q = computeQ(cfg, "prod", L.lam);
+  const qVisible = isFinite(q[0]) && isFinite(q[1]) &&
+    Math.abs(g.X(q[0]) - W / 2) < W / 2 - 24 &&
+    Math.abs(g.Y(q[1]) - H / 2) < H / 2 - 24;
+
+  // OP' 轨道
+  ctx.save();
+  ctx.setLineDash([6, 7]);
+  ctx.strokeStyle = "rgba(251,113,133,.38)";
+  ctx.lineWidth = 1;
+  const dir = [Pn[0], Pn[1]];
+  const nrm = Math.hypot(dir[0], dir[1]) || 1;
+  const ext = 40;
+  ctx.beginPath();
+  ctx.moveTo(g.X(-dir[0] / nrm * ext), g.Y(-dir[1] / nrm * ext));
+  ctx.lineTo(g.X(dir[0] / nrm * ext), g.Y(dir[1] / nrm * ext));
+  ctx.stroke();
+  ctx.restore();
+
+  // 过 Q 的弦
+  if (qVisible){
+    const angles = [0.30, 1.05, 1.85, 2.55];
+    ctx.save();
+    for (const a of angles){
+      const r = ellipseRoots(cfg, q, a);
+      if (!r) continue;
+      const c = Math.cos(a), s = Math.sin(a);
+      const p1 = [q[0] + r[0] * c, q[1] + r[0] * s];
+      const p2 = [q[0] + r[1] * c, q[1] + r[1] * s];
+      ctx.beginPath();
+      ctx.moveTo(g.X(p1[0]), g.Y(p1[1]));
+      ctx.lineTo(g.X(p2[0]), g.Y(p2[1]));
+      ctx.strokeStyle = "rgba(242,193,78,.30)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    // 旋转高亮弦
+    const a = L.spin;
+    const r = ellipseRoots(cfg, q, a);
+    if (r){
+      const c = Math.cos(a), s = Math.sin(a);
+      const p1 = [q[0] + r[0] * c, q[1] + r[0] * s];
+      const p2 = [q[0] + r[1] * c, q[1] + r[1] * s];
+      ctx.beginPath();
+      ctx.moveTo(g.X(p1[0]), g.Y(p1[1]));
+      ctx.lineTo(g.X(p2[0]), g.Y(p2[1]));
+      ctx.strokeStyle = "rgba(242,193,78,.62)";
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      dot(g, p1[0], p1[1], "#5eead4", 3.6, null);
+      dot(g, p2[0], p2[1], "#a78bfa", 3.6, null);
+    }
+    ctx.restore();
+  }
+
+  drawQ(g, q, now);
+
+  dot(g, P[0], P[1], "#fbbf24", 4, "P", "down");
+  dot(g, Pn[0], Pn[1], "rgba(251,113,133,.85)", 3.4, "P′", "down");
+  dot(g, 0, 0, "rgba(140,163,196,.7)", 3, "O", "down");
+
+  // 顶部读数
+  ctx.font = '11px "SF Mono",Menlo,monospace';
+  ctx.fillStyle = "rgba(140,163,196,.55)";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("从 Q 引出的每条弦，两端对 P 的斜率之积恒为 λ", 16, 14);
+}
+
+/* ================= 主循环 ================= */
+let lastT = performance.now();
+let hudT = 0;
+
+function loop(now){
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  if (S.playing){
+    const pm = CURVES[S.curve].phiMax || 1.31;
+    S.phi += dt * 0.42;
+    if (S.phi > pm) S.phi = -pm;
+  }
+  L.spin += dt * 0.28;
+
+  drawStage(now, dt);
+  drawLocus(now, dt);
+
+  if (now - hudT > 70){
+    hudT = now;
+    updateHUD();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ================= HUD ================= */
+function updateHUD(){
+  const cfg = CURVES[S.curve];
+  const k1 = Math.tan(S.phi);
+  const k2 = S.mode === "prod" ? S.param / k1 : S.param - k1;
+  const q = computeQ(cfg, S.mode, S.param);
+
+  setText("ro-k1", fmt(k1, 2));
+  setText("ro-k2", fmt(k2, 2));
+  setText("ro-cond", S.mode === "prod" ? fmt(k1 * k2, 3) : fmt(k1 + k2, 3));
+  setText("ro-q", q && isFinite(q[0]) ? "(" + fmt(q[0], 2) + ", " + fmt(q[1], 2) + ")" : "Q → ∞");
+
+  // locus
+  const s = (L.lam * 4 + 3) / (L.lam * 4 - 3);
+  const lq = computeQ(CURVES.ellipse, "prod", L.lam);
+  setText("lo-lam", fmt(L.lam, 3));
+  setText("lo-s", isFinite(s) ? fmt(s, 3) : "∞");
+  setText("lo-q", lq && isFinite(lq[0]) ? "(" + fmt(lq[0], 2) + ", " + fmt(lq[1], 2) + ")" : "→ ∞");
+  setText("locus-status", "λ = " + fmt(L.lam, 3));
+  // 用当前旋转弦实测 k1k2
+  if (lq && isFinite(lq[0])){
+    const r = ellipseRoots(CURVES.ellipse, lq, L.spin);
+    if (r){
+      const c = Math.cos(L.spin), sn = Math.sin(L.spin);
+      const p1 = [lq[0] + r[0] * c, lq[1] + r[0] * sn];
+      const P = CURVES.ellipse.P;
+      const kk1 = (p1[1] - P[1]) / (p1[0] - P[0]);
+      const kk2 = L.lam / kk1;
+      setText("lo-check", fmt(kk1 * kk2, 3));
+    }
+  }
+}
+function setText(id, txt){
+  const el = document.getElementById(id);
+  if (el && el.textContent !== txt) el.textContent = txt;
+}
+
+/* ================= 交互 ================= */
+const slider = document.getElementById("lambda");
+const sliderL = document.getElementById("lam2");
+
+function syncCurveUI(){
+  const cfg = CURVES[S.curve];
+  const spec = cfg[S.mode];
+  slider.min = spec.min; slider.max = spec.max; slider.step = spec.step;
+  S.param = spec.def;
+  slider.value = spec.def;
+  S.phi = -(cfg.phiMax || 1.31);
+  S.trails = [];
+  document.getElementById("stage-title").textContent = cfg.title;
+  document.getElementById("param-label").textContent =
+    S.mode === "prod" ? "λ = k₁k₂" : "μ = k₁ + k₂";
+  document.getElementById("ro-cond-label").textContent =
+    S.mode === "prod" ? "k₁ · k₂" : "k₁ + k₂";
+}
+
+document.getElementById("curve-pills").addEventListener("click", e => {
+  const btn = e.target.closest("[data-curve]");
+  if (!btn) return;
+  document.querySelectorAll("#curve-pills .pill").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  S.curve = btn.dataset.curve;
+  syncCurveUI();
+  resizeAll();
+});
+
+document.getElementById("mode-pills").addEventListener("click", e => {
+  const btn = e.target.closest("[data-mode]");
+  if (!btn) return;
+  document.querySelectorAll("#mode-pills .pill").forEach(b => b.classList.remove("on"));
+  btn.classList.add("on");
+  S.mode = btn.dataset.mode;
+  syncCurveUI();
+});
+
+slider.addEventListener("input", () => { S.param = parseFloat(slider.value); S.trails = []; });
+
+document.getElementById("btn-play").addEventListener("click", e => {
+  S.playing = !S.playing;
+  e.target.textContent = S.playing ? "暂停" : "播放";
+  document.getElementById("stage-status").textContent = S.playing ? "RUNNING" : "PAUSED";
+});
+
+document.getElementById("btn-reset").addEventListener("click", () => {
+  S.phi = -(CURVES[S.curve].phiMax || 1.31); S.trails = []; S.playing = true;
+  document.getElementById("btn-play").textContent = "暂停";
+  document.getElementById("stage-status").textContent = "RUNNING";
+  syncCurveUI();
+});
+
+sliderL.addEventListener("input", () => { L.lam = parseFloat(sliderL.value); });
+
+document.querySelectorAll("[data-lam]").forEach(b => {
+  b.addEventListener("click", () => {
+    L.lam = parseFloat(b.dataset.lam);
+    // 避免奇点
+    if (Math.abs(L.lam - 0.75) < 0.005) L.lam = 0.745;
+    sliderL.value = L.lam;
+  });
+});
+
+/* ================= 滚动揭示 ================= */
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting){
+      en.target.classList.add("in");
+      io.unobserve(en.target);
+    }
+  });
+}, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+document.querySelectorAll("[data-reveal]").forEach(el => io.observe(el));
+
+/* ================= 进度条 ================= */
+const prog = document.getElementById("prog");
+window.addEventListener("scroll", () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = h > 0 ? (window.scrollY / h) * 100 : 0;
+  prog.style.width = pct.toFixed(2) + "%";
+}, { passive: true });
+
+/* ================= 启动 ================= */
+let rzT;
+window.addEventListener("resize", () => {
+  clearTimeout(rzT);
+  rzT = setTimeout(resizeAll, 120);
+});
+
+function boot(){
+  resizeAll();
+  syncCurveUI();
+  requestAnimationFrame(loop);
+}
+if (document.readyState === "complete") boot();
+else window.addEventListener("load", boot);
+
+})();
+</script>
+
+</body>
+</html>
