@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d18">
+<title>拖动参数，看懂 y = A sin(ωx + φ) · 正弦型函数图象探究</title>
+<style>
+  :root{
+    --bg:#070c16;
+    --ink:#eef3fc;
+    --muted:#93a5c2;
+    --dim:#6e83a2;
+    --line:rgba(148,176,226,.14);
+    --line-strong:rgba(148,176,226,.24);
+    --card:rgba(14,23,40,.86);
+    --card-2:rgba(10,18,32,.62);
+    --gold:#f4d345;
+    --gold-rgb:244,211,69;
+    --cyan:#58c4dd;
+    --cyan-rgb:88,196,221;
+    --coral:#ff987a;
+    --coral-rgb:255,152,122;
+    --teal:#6ee7c4;
+    --font-ui:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,sans-serif;
+    --font-math:"Cambria Math","STIX Two Math","Times New Roman",Georgia,serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-ui);
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  button,input{font-family:inherit;}
+  button{-webkit-tap-highlight-color:transparent;}
+
+  /* ---------- 背景氛围 ---------- */
+  .ambient{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(900px 620px at 10% -8%, rgba(244,211,69,.11), transparent 62%),
+      radial-gradient(900px 680px at 96% 4%, rgba(88,196,221,.11), transparent 64%),
+      radial-gradient(820px 620px at 68% 108%, rgba(255,152,122,.07), transparent 66%),
+      linear-gradient(180deg,#080e1a 0%, #060a13 100%);
+  }
+  .ambient::after{
+    content:""; position:absolute; inset:0;
+    background-image:radial-gradient(rgba(165,195,240,.16) 1px, transparent 1.2px);
+    background-size:28px 28px;
+    opacity:.22;
+    -webkit-mask-image:linear-gradient(180deg, rgba(0,0,0,.9), transparent 72%);
+    mask-image:linear-gradient(180deg, rgba(0,0,0,.9), transparent 72%);
+  }
+
+  /* ---------- 框架 ---------- */
+  .app{position:relative; z-index:1; max-width:1920px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;}
+
+  .topbar{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:18px;
+    padding:20px 26px 13px;
+  }
+  .brand{display:flex; gap:15px; align-items:stretch; min-width:0;}
+  .brand-bar{
+    flex:none; width:5px; border-radius:5px; margin:4px 0 3px;
+    background:linear-gradient(180deg, #ffe680 0%, var(--gold) 38%, rgba(244,211,69,.12) 100%);
+    box-shadow:0 0 20px rgba(244,211,69,.35);
+  }
+  .eyebrow{
+    font-size:11px; font-weight:700; letter-spacing:.16em; color:#8ea5c4;
+    display:flex; align-items:center; gap:6px; line-height:1.4;
+  }
+  .eyebrow .star{color:var(--gold); letter-spacing:0;}
+  h1{
+    margin:5px 0 5px; font-size:clamp(25px, 2.25vw, 35px); line-height:1.22;
+    font-weight:800; letter-spacing:.005em; color:#f4f8ff;
+  }
+  h1 .math{
+    font-family:var(--font-math); font-weight:600; font-size:1.06em;
+    letter-spacing:.015em; color:var(--gold); white-space:nowrap;
+    text-shadow:0 0 26px rgba(244,211,69,.22);
+  }
+  .sub{margin:0; font-size:13px; line-height:1.55; color:var(--muted);}
+  .top-badges{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; padding-bottom:4px; flex:none;}
+  .badge{
+    display:inline-flex; align-items:center; white-space:nowrap;
+    font-size:11px; font-weight:600; color:#9fb3cf; letter-spacing:.02em;
+    padding:7px 12px; border-radius:99px;
+    border:1px solid var(--line); background:rgba(13,22,38,.62);
+  }
+  .badge-live{color:#a9efdd; border-color:rgba(110,231,196,.24); background:rgba(22,52,52,.34);}
+  .badge-live i{width:6px; height:6px; border-radius:50%; background:var(--teal); margin-right:6px; box-shadow:0 0 10px rgba(110,231,196,.9);}
+
+  .layout{
+    flex:1; min-height:0;
+    display:grid; grid-template-columns:minmax(0,1fr) 388px; grid-template-rows:minmax(0,1fr);
+    gap:16px; padding:0 24px 20px;
+  }
+  .card{
+    background:linear-gradient(180deg, rgba(18,29,49,.88) 0%, rgba(11,19,34,.92) 100%);
+    border:1px solid var(--line);
+    border-radius:20px;
+    box-shadow:0 22px 50px rgba(1,5,12,.46), inset 0 1px 0 rgba(255,255,255,.045);
+  }
+
+  /* ---------- 图象区 ---------- */
+  .stage{
+    position:relative; display:flex; flex-direction:column; min-width:0; min-height:0;
+    padding:12px 13px 11px; overflow:hidden;
+  }
+  .stage::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(75% 60% at 50% 52%, rgba(62,92,142,.16), transparent 70%);
+  }
+  .stage-toolbar{
+    position:relative; z-index:1; display:flex; justify-content:space-between; align-items:center;
+    gap:8px 14px; flex-wrap:wrap; padding:3px 5px 10px;
+  }
+  .legend{display:flex; align-items:center; gap:7px 17px; flex-wrap:wrap; min-width:0;}
+  .legend-item{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; color:#aebfd8; white-space:nowrap; transition:opacity .2s;}
+  .legend-item.is-off{opacity:.36;}
+  .swatch{display:inline-block; width:24px; height:0; border-top:3px solid var(--gold); border-radius:3px; box-shadow:0 0 10px rgba(244,211,69,.35); flex:none;}
+  .swatch.ref{border-top:2px dashed #89a4c3; box-shadow:none;}
+  .swatch.pts{width:8px; height:8px; border:0; border-radius:50%; background:var(--gold); box-shadow:0 0 0 3px rgba(244,211,69,.16); margin:0 8px 0 2px;}
+  .toggles{display:flex; gap:7px; flex-wrap:wrap;}
+  .toggle{
+    appearance:none; border:1px solid var(--line); background:rgba(10,18,32,.62);
+    color:#8fa4c1; font-size:12px; font-weight:600; line-height:1;
+    border-radius:99px; padding:6px 11px 6px 8px; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+    transition:background .18s, border-color .18s, color .18s;
+  }
+  .toggle i{
+    width:15px; height:15px; border-radius:5px; flex:none;
+    border:1px solid rgba(155,182,228,.36);
+    display:inline-grid; place-items:center;
+    font-style:normal; font-size:10px; line-height:1; font-weight:800; color:transparent;
+    transition:background .18s, border-color .18s, color .18s;
+  }
+  .toggle i::before{content:"✓";}
+  .toggle:hover{border-color:var(--line-strong); color:#d7e3f4;}
+  .toggle.is-on{
+    color:#e9f0fb; border-color:rgba(244,211,69,.32); background:rgba(244,211,69,.085);
+  }
+  .toggle.is-on i{background:var(--gold); border-color:var(--gold); color:#1a2233;}
+
+  .canvas-wrap{
+    position:relative; flex:1; min-height:300px; border-radius:14px; overflow:hidden;
+    border:1px solid rgba(148,176,226,.08);
+    background:
+      radial-gradient(120% 95% at 50% 40%, rgba(31,46,75,.42) 0%, rgba(10,17,31,.56) 72%);
+  }
+  #graph{
+    position:absolute; inset:0; width:100%; height:100%; display:block;
+    touch-action:pan-y; cursor:crosshair;
+  }
+
+  /* ---------- 侧栏 ---------- */
+  .side{display:flex; flex-direction:column; gap:9px; min-height:0; overflow-y:auto; padding-right:2px; scrollbar-width:thin; scrollbar-color:rgba(140,165,205,.25) transparent;}
+  .side::-webkit-scrollbar{width:5px;}
+  .side::-webkit-scrollbar-thumb{background:rgba(140,165,205,.22); border-radius:99px;}
+  .side .card{padding:12px 16px 12px; flex:none;}
+  .card-head{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px;}
+  .card-kicker{font-size:11.5px; font-weight:700; letter-spacing:.09em; color:#8fa4c3; white-space:nowrap;}
+  .hint-mini{font-size:10.5px; color:#667b99; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .live-dot{display:inline-flex; align-items:center; gap:5px; font-size:10.5px; color:#8fe6cf; white-space:nowrap;}
+  .live-dot i{width:6px; height:6px; border-radius:50%; background:var(--teal); box-shadow:0 0 9px rgba(110,231,196,.85);}
+
+  /* 解析式卡片 */
+  .formula{
+    font-family:var(--font-math); font-size:clamp(22px, 1.95vw, 29px); font-weight:600;
+    line-height:1.28; text-align:center; color:#f3f7ff; white-space:nowrap;
+    letter-spacing:.008em; min-height:36px; padding:1px 0 2px;
+  }
+  .formula .mvar{font-style:italic;}
+  .formula .fn{font-style:normal;}
+  .formula .pA,.formula-alt .pA{color:var(--gold); font-weight:700;}
+  .formula .pW,.formula-alt .pW{color:var(--cyan); font-weight:700;}
+  .formula .pPhi,.formula-alt .pPhi{color:var(--coral); font-weight:700;}
+  .formula .op{color:#a9bbd5; font-weight:400; padding:0 .02em;}
+  .formula-alt{
+    min-height:25px; margin-top:1px; display:flex; justify-content:center; align-items:center; gap:8px;
+    font-family:var(--font-math); font-size:16.5px; color:#c9d7eb; white-space:nowrap;
+  }
+  .formula-alt .alt-tag{
+    font-family:var(--font-ui); font-size:10px; font-weight:600; color:#7f95b4;
+    border:1px solid var(--line); border-radius:6px; padding:2px 6px; flex:none;
+  }
+  .formula-alt .alt-ghost{font-family:var(--font-ui); font-size:11px; color:#677e9d;}
+  .insight{
+    display:block; min-height:50px;
+    margin:6px 0 10px; padding:8px 10px;
+    font-size:12px; line-height:1.68; color:#94a8c5;
+    background:rgba(8,15,27,.56); border:1px solid rgba(148,176,226,.08); border-radius:10px;
+  }
+  .insight b{font-weight:700;}
+  .insight .ins-math{font-family:var(--font-math); font-size:1.08em; color:#dfe9f8; white-space:nowrap;}
+  .insight .ins-p{color:var(--coral); font-family:var(--font-math); font-size:1.09em; font-weight:700; white-space:nowrap;}
+  .stats{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px;}
+  .stat{
+    position:relative; overflow:hidden; padding:8px 10px 8px 12px; border-radius:11px;
+    background:rgba(9,16,29,.6); border:1px solid rgba(148,176,226,.085);
+  }
+  .stat::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--c); opacity:.9;}
+  .stat-a{--c:var(--gold);}
+  .stat-w{--c:var(--cyan);}
+  .stat-p{--c:var(--coral);}
+  .stat-k{font-size:10.5px; color:#8ea2bf; letter-spacing:.02em; line-height:1.4;}
+  .stat-v{
+    font-family:var(--font-math); font-size:25px; font-weight:700; line-height:1.26;
+    color:var(--c); white-space:nowrap; margin-top:1px;
+  }
+  .stat-s{
+    font-size:10px; color:#7489a7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    margin-top:1px; font-family:var(--font-ui);
+  }
+  .stat-s.math{font-family:var(--font-math); font-size:11.5px; letter-spacing:.01em;}
+
+  /* 滑块卡片 */
+  .sliders-card .card-head{margin-bottom:2px;}
+  .slider-row{
+    --c:#f4d345; --c-rgb:244,211,69; --track:rgba(148,176,226,.20);
+    padding:8px 0 7px; border-top:1px solid rgba(148,176,226,.075);
+  }
+  .slider-row:first-of-type{border-top:0; padding-top:3px;}
+  .accent-a{--c:#f4d345; --c-rgb:244,211,69;}
+  .accent-w{--c:#58c4dd; --c-rgb:88,196,221;}
+  .accent-p{--c:#ff987a; --c-rgb:255,152,122;}
+  .slider-head{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;}
+  .slider-name{
+    display:inline-flex; align-items:center; gap:8px; cursor:pointer; user-select:none;
+    font-size:13.5px; font-weight:700; color:#e7eefb; white-space:nowrap;
+  }
+  .slider-name b{
+    width:26px; height:26px; border-radius:8px; display:inline-grid; place-items:center;
+    font-family:var(--font-math); font-style:italic; font-size:17px; font-weight:700; color:var(--c);
+    background:rgba(var(--c-rgb), .12); border:1px solid rgba(var(--c-rgb), .30);
+  }
+  .stepper{display:inline-flex; align-items:center; gap:4px;}
+  .stepper button{
+    width:25px; height:25px; padding:0; border-radius:8px; cursor:pointer;
+    border:1px solid var(--line); background:rgba(9,17,31,.66);
+    color:#aebfd9; font-size:16px; line-height:1; font-weight:600;
+    display:inline-grid; place-items:center;
+    transition:background .16s, border-color .16s, color .16s, transform .08s;
+  }
+  .stepper button:hover{border-color:rgba(var(--c-rgb),.5); color:var(--c); background:rgba(var(--c-rgb),.10);}
+  .stepper button:active{transform:scale(.92);}
+  .stepper output{
+    min-width:62px; padding:3px 7px; text-align:center; white-space:nowrap;
+    font-family:var(--font-math); font-size:14px; font-weight:700; color:var(--c);
+    background:rgba(8,14,26,.62); border:1px solid rgba(var(--c-rgb),.19); border-radius:8px; line-height:1.42;
+  }
+  input[type="range"]{
+    --fill:rgba(148,176,226,.2);
+    -webkit-appearance:none; appearance:none;
+    display:block; width:100%; height:22px; margin:0; padding:0;
+    background:transparent; cursor:pointer; outline:none;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:6px; border-radius:99px; background:var(--fill);
+  }
+  input[type="range"]::-moz-range-track{
+    height:6px; border-radius:99px; background:var(--fill); border:0;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:20px; height:20px; margin-top:-7px; border-radius:50%;
+    background:#f7fbff; border:4px solid var(--c); box-sizing:border-box;
+    box-shadow:0 0 0 5px rgba(var(--c-rgb),.14), 0 4px 10px rgba(0,0,0,.45);
+    cursor:grab; transition:transform .14s, box-shadow .14s;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:20px; height:20px; border-radius:50%; box-sizing:border-box;
+    background:#f7fbff; border:4px solid var(--c);
+    box-shadow:0 0 0 5px rgba(var(--c-rgb),.14), 0 4px 10px rgba(0,0,0,.45);
+    cursor:grab;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.09); box-shadow:0 0 0 6px rgba(var(--c-rgb),.18), 0 5px 12px rgba(0,0,0,.5);}
+  input[type="range"]:active::-webkit-slider-thumb{cursor:grabbing; transform:scale(1.05);}
+  input[type="range"]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 6px rgba(var(--c-rgb),.32), 0 0 0 2px #0b1220 inset;}
+  .slider-foot{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    font-size:10.8px; line-height:1.45; color:#7388a6; margin-top:1px;
+  }
+  .slider-foot .hint{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .slider-foot .ends{font-family:var(--font-math); font-size:11.5px; color:#5d7290; white-space:nowrap; letter-spacing:.01em;}
+
+  /* 演示路线 */
+  .route-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:7px;}
+  .route{
+    --rc:#9fb3d1; --rc-rgb:159,179,209;
+    position:relative; display:flex; flex-direction:column; gap:2px; text-align:left;
+    padding:7px 10px 7px 11px; border-radius:11px; cursor:pointer;
+    border:1px solid var(--line); background:rgba(9,16,29,.55); color:#dce7f6;
+    transition:background .18s, border-color .18s, box-shadow .18s, transform .08s;
+  }
+  .route:hover{border-color:rgba(150,180,230,.32); background:rgba(20,32,54,.82);}
+  .route:active{transform:scale(.985);}
+  .route .r-num{
+    display:flex; align-items:center; gap:5px; font-size:10.3px; font-weight:600;
+    color:#8197b5; letter-spacing:.015em; line-height:1.4; white-space:nowrap;
+  }
+  .route .r-num i{width:5px; height:5px; border-radius:50%; background:var(--rc); flex:none; box-shadow:0 0 7px rgba(var(--rc-rgb),.6);}
+  .route .r-txt{font-family:var(--font-math); font-size:14.5px; font-weight:600; line-height:1.35; white-space:nowrap; letter-spacing:.01em;}
+  .route[data-preset="0"]{--rc:#a8bbd8; --rc-rgb:168,187,216;}
+  .route[data-preset="1"]{--rc:#ff987a; --rc-rgb:255,152,122;}
+  .route[data-preset="2"]{--rc:#58c4dd; --rc-rgb:88,196,221;}
+  .route[data-preset="3"]{--rc:#f4d345; --rc-rgb:244,211,69;}
+  .route.is-active{
+    border-color:rgba(var(--rc-rgb),.62);
+    background:linear-gradient(180deg, rgba(var(--rc-rgb),.13), rgba(var(--rc-rgb),.055));
+    box-shadow:0 0 0 1px rgba(var(--rc-rgb),.14), 0 10px 24px rgba(0,0,0,.24);
+  }
+  .route.is-active .r-num{color:#e9f0fb;}
+  .route.is-active .r-txt{color:#ffffff;}
+  .route.is-active::after{
+    content:""; position:absolute; top:9px; right:9px; width:6px; height:6px; border-radius:50%;
+    background:var(--rc); box-shadow:0 0 9px var(--rc);
+  }
+
+  /* ---------- 桌面高度适配 ---------- */
+  @media (min-width: 981px) and (min-height: 620px){
+    .app{height:100vh; overflow:hidden;}
+  }
+  @media (max-width: 1240px) and (min-width: 981px){
+    .layout{grid-template-columns:minmax(0,1fr) 360px; gap:13px; padding:0 18px 16px;}
+    .topbar{padding:16px 20px 11px;}
+    .side .card{padding:12px 14px 13px;}
+    .stat{padding:8px 8px 8px 10px;}
+    .stat-v{font-size:23px;}
+  }
+  @media (max-height: 830px) and (min-width: 981px){
+    .topbar{padding:12px 22px 8px;}
+    .eyebrow{font-size:10px;}
+    h1{font-size:26px; margin:3px 0 2px;}
+    .sub{font-size:12px;}
+    .top-badges{padding-bottom:2px;}
+    .badge{padding:5px 10px; font-size:10.5px;}
+    .layout{padding:0 18px 12px; gap:12px;}
+    .stage{padding:9px 10px 9px;}
+    .stage-toolbar{padding:2px 5px 7px;}
+    .legend-item{font-size:12px;}
+    .toggle{padding:5px 10px 5px 7px; font-size:11.5px;}
+    .side{gap:8px;}
+    .side .card{padding:10px 14px 11px;}
+    .card-head{margin-bottom:5px;}
+    .formula{font-size:26px; min-height:32px; line-height:1.25;}
+    .formula-alt{min-height:22px; font-size:15.5px; margin-top:0;}
+    .insight{min-height:44px; margin:4px 0 7px; padding:5px 9px; font-size:11.4px; line-height:1.55;}
+    .stat{padding:6px 8px 6px 10px;}
+    .stat-k{font-size:10px;}
+    .stat-v{font-size:22px;}
+    .stat-s{font-size:9.6px;}
+    .stat-s.math{font-size:10.8px;}
+    .sliders-card .card-head{margin-bottom:0;}
+    .slider-row{padding:6px 0 6px;}
+    .slider-row:first-of-type{padding-top:2px;}
+    .slider-head{margin-bottom:2px;}
+    .slider-name{font-size:12.8px;}
+    .slider-name b{width:24px; height:24px; font-size:16px;}
+    .stepper button{width:23px; height:23px; font-size:15px;}
+    .stepper output{min-width:56px; font-size:13px; padding:2px 6px;}
+    input[type="range"]{height:19px;}
+    input[type="range"]::-webkit-slider-thumb{width:18px; height:18px; margin-top:-6px; border-width:4px;}
+    input[type="range"]::-moz-range-thumb{width:18px; height:18px;}
+    .slider-foot{font-size:10px; margin-top:0;}
+    .slider-foot .ends{font-size:10.8px;}
+    .route-grid{gap:7px; margin-top:5px;}
+    .route{padding:6px 9px 6px 10px;}
+    .route .r-num{font-size:9.8px;}
+    .route .r-txt{font-size:13.6px;}
+  }
+  @media (max-height: 748px) and (min-width: 981px){
+    .eyebrow{display:none;}
+    .topbar{padding:9px 20px 7px;}
+    h1{font-size:23px; margin:0 0 1px;}
+    .sub{font-size:11.5px;}
+    .layout{padding:0 16px 10px;}
+    .side .card{padding:8px 12px 9px;}
+    .formula{font-size:24px; min-height:29px;}
+    .formula-alt{min-height:20px; font-size:14.5px;}
+    .insight{min-height:38px; margin:3px 0 5px; padding:4px 8px; font-size:11px; line-height:1.48;}
+    .stat{padding:5px 7px 5px 9px;}
+    .stat-v{font-size:20px;}
+    .slider-row{padding:4px 0 5px;}
+    .slider-head{margin-bottom:0;}
+    .slider-name b{width:22px; height:22px; font-size:15px;}
+    .stepper button{width:22px; height:22px;}
+    .stepper output{min-width:52px; font-size:12.5px;}
+    .slider-foot{font-size:9.6px;}
+    .route{padding:5px 8px 5px 9px;}
+    .route .r-txt{font-size:13px;}
+    .route-grid{gap:6px; margin-top:4px;}
+  }
+
+  /* ---------- 平板与手机 ---------- */
+  @media (max-width: 980px){
+    .app{height:auto; min-height:100vh; overflow:visible;}
+    .topbar{flex-direction:column; align-items:flex-start; gap:9px; padding:16px 16px 11px;}
+    .top-badges{padding-bottom:0; justify-content:flex-start;}
+    .layout{display:grid; grid-template-columns:1fr; grid-template-rows:auto; gap:12px; padding:0 14px 24px;}
+    .stage{min-height:0; padding:10px 9px 9px;}
+    .stage-toolbar{padding:2px 4px 7px;}
+    .canvas-wrap{flex:none; height:clamp(330px, 58vw, 540px); min-height:0;}
+    .side{overflow:visible; padding-right:0; gap:11px;}
+    .side .card{padding:13px 14px 14px;}
+    .formula{font-size:29px;}
+    .stat-v{font-size:26px;}
+    .slider-row{padding:10px 0 9px;}
+  }
+  @media (max-width: 560px){
+    .topbar{padding:14px 12px 10px;}
+    .brand{gap:11px;}
+    .brand-bar{width:4px;}
+    h1{font-size:22px; margin:4px 0 4px;}
+    h1 .math{font-size:1.02em;}
+    .sub{font-size:12px;}
+    .top-badges .badge:not(.badge-live){display:none;}
+    .layout{padding:0 10px 20px; gap:10px;}
+    .stage{padding:8px 7px 7px; border-radius:16px;}
+    .stage-toolbar{gap:7px 8px;}
+    .legend{gap:5px 12px;}
+    .legend-item{font-size:11.3px; gap:5px;}
+    .swatch{width:19px;}
+    .toggles{gap:5px;}
+    .toggle{font-size:11px; padding:6px 9px 6px 6px; gap:5px;}
+    .toggle i{width:14px; height:14px;}
+    .canvas-wrap{height:336px; border-radius:11px;}
+    .side{gap:10px;}
+    .side .card{padding:12px 12px 13px; border-radius:16px;}
+    .formula{font-size:26px; min-height:32px;}
+    .formula-alt{font-size:15px; gap:6px; min-height:23px;}
+    .insight{font-size:11.5px; padding:6px 8px; min-height:46px; margin:4px 0 8px;}
+    .stats{gap:6px;}
+    .stat{padding:7px 6px 7px 9px;}
+    .stat-k{font-size:10px;}
+    .stat-v{font-size:22px;}
+    .stat-s{font-size:9.4px;}
+    .stat-s.math{font-size:10.6px;}
+    .slider-name{font-size:13px;}
+    .stepper output{min-width:58px;}
+    .slider-foot{font-size:10.3px;}
+    .slider-foot .ends{display:none;}
+    .route-grid{gap:7px;}
+    .route{padding:7px 8px 7px 9px;}
+    .route .r-num{font-size:9.6px;}
+    .route .r-txt{font-size:13px;}
+    h1 .math{display:inline;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; scroll-behavior:auto !important;}
+  }
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-bar" aria-hidden="true"></span>
+      <div>
+        <div class="eyebrow"><span class="star">✦</span> TRIG LAB <span aria-hidden="true">·</span> 正弦型函数图象探究</div>
+        <h1>拖动参数，看懂 <span class="math">y = A sin(ωx + φ)</span></h1>
+        <p class="sub">拖动 A、ω、φ，实时观察振幅、周期与左右平移如何改变函数图象。</p>
+      </div>
+    </div>
+    <div class="top-badges">
+      <span class="badge badge-live"><i></i>课堂实时演示</span>
+      <span class="badge">离线可用 · 支持触屏</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ================= 图象区 ================= -->
+    <section class="stage card" aria-label="函数图象">
+      <div class="stage-toolbar">
+        <div class="legend">
+          <span class="legend-item"><i class="swatch"></i>当前图象</span>
+          <span class="legend-item" id="legendRef"><i class="swatch ref"></i>y = sin x 参照</span>
+        </div>
+        <div class="toggles" role="group" aria-label="显示选项">
+          <button type="button" class="toggle is-on" id="btnRef" aria-pressed="true"><i></i>参照曲线</button>
+          <button type="button" class="toggle is-on" id="btnPts" aria-pressed="true"><i></i>五点标记</button>
+          <button type="button" class="toggle is-on" id="btnGuides" aria-pressed="true"><i></i>辅助线</button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="graph" role="img" aria-label="正弦型函数 y = A sin(ωx + φ) 的图象，可拖动右侧滑块调整参数"></canvas>
+      </div>
+    </section>
+
+    <!-- ================= 控制台 ================= -->
+    <aside class="side" aria-label="参数控制台">
+      <!-- 当前解析式 -->
+      <section class="card formula-card">
+        <div class="card-head">
+          <span class="card-kicker">当前解析式</span>
+          <span class="live-dot"><i></i>实时</span>
+        </div>
+        <div class="formula" id="formulaMain"></div>
+        <div class="formula-alt" id="formulaAlt"></div>
+        <div class="insight" id="insight"></div>
+        <div class="stats">
+          <div class="stat stat-a">
+            <div class="stat-k">振幅 A</div>
+            <div class="stat-v" id="statA">1</div>
+            <div class="stat-s" id="statAs">值域 [−1, 1]</div>
+          </div>
+          <div class="stat stat-w">
+            <div class="stat-k">周期 T</div>
+            <div class="stat-v" id="statT">2π</div>
+            <div class="stat-s">T = 2π / ω</div>
+          </div>
+          <div class="stat stat-p">
+            <div class="stat-k">初相 φ</div>
+            <div class="stat-v" id="statP">0</div>
+            <div class="stat-s math" id="statPs">x₀ = 0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 参数滑块 -->
+      <section class="card sliders-card">
+        <div class="card-head">
+          <span class="card-kicker">参数调节</span>
+          <span class="hint-mini">φ 每格 π/12 · 可拖动或点 ±</span>
+        </div>
+
+        <div class="slider-row accent-a">
+          <div class="slider-head">
+            <label class="slider-name" for="rangeA"><b>A</b>振幅</label>
+            <div class="stepper">
+              <button type="button" data-param="A" data-dir="-1" aria-label="减小振幅 A">−</button>
+              <output id="valA" for="rangeA">1</output>
+              <button type="button" data-param="A" data-dir="1" aria-label="增大振幅 A">+</button>
+            </div>
+          </div>
+          <input type="range" id="rangeA" min="0.5" max="3" step="0.05" value="1" aria-label="振幅 A">
+          <div class="slider-foot">
+            <span class="hint">A 变大 → 纵向伸长，振幅变大</span>
+            <span class="ends">0.5 — 3</span>
+          </div>
+        </div>
+
+        <div class="slider-row accent-w">
+          <div class="slider-head">
+            <label class="slider-name" for="rangeW"><b>ω</b>角频率</label>
+            <div class="stepper">
+              <button type="button" data-param="W" data-dir="-1" aria-label="减小角频率 ω">−</button>
+              <output id="valW" for="rangeW">1</output>
+              <button type="button" data-param="W" data-dir="1" aria-label="增大角频率 ω">+</button>
+            </div>
+          </div>
+          <input type="range" id="rangeW" min="0.5" max="2.5" step="0.05" value="1" aria-label="角频率 ω">
+          <div class="slider-foot">
+            <span class="hint">ω 变大 → 横向压缩，周期变短</span>
+            <span class="ends">0.5 — 2.5</span>
+          </div>
+        </div>
+
+        <div class="slider-row accent-p">
+          <div class="slider-head">
+            <label class="slider-name" for="rangeP"><b>φ</b>初相</label>
+            <div class="stepper">
+              <button type="button" data-param="P" data-dir="-1" aria-label="减小初相 φ">−</button>
+              <output id="valP" for="rangeP">0</output>
+              <button type="button" data-param="P" data-dir="1" aria-label="增大初相 φ">+</button>
+            </div>
+          </div>
+          <input type="range" id="rangeP" min="-12" max="12" step="1" value="0" aria-label="初相 φ（单位 π/12）">
+          <div class="slider-foot">
+            <span class="hint">φ &gt; 0 图象左移；φ &lt; 0 图象右移</span>
+            <span class="ends">−π — π</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 演示路线 -->
+      <section class="card route-card">
+        <div class="card-head">
+          <span class="card-kicker">课堂演示路线</span>
+          <span class="hint-mini">从 y = sin x 一步步变到目标</span>
+        </div>
+        <div class="route-grid" id="routeGrid">
+          <button type="button" class="route" data-preset="0" title="回到 y = sin x">
+            <span class="r-num"><i></i>起点</span><span class="r-txt">y = sin x</span>
+          </button>
+          <button type="button" class="route" data-preset="1" title="向左平移 π/3">
+            <span class="r-num"><i></i>① 向左平移 π/3</span><span class="r-txt">y = sin(x + π/3)</span>
+          </button>
+          <button type="button" class="route" data-preset="2" title="横坐标变为原来的 1/2">
+            <span class="r-num"><i></i>② 横坐标 × 1/2</span><span class="r-txt">y = sin(2x + π/3)</span>
+          </button>
+          <button type="button" class="route" data-preset="3" title="纵坐标变为原来的 2 倍">
+            <span class="r-num"><i></i>③ 纵坐标 × 2</span><span class="r-txt">y = 2sin(2x + π/3)</span>
+          </button>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     常量与状态
+     ============================================================ */
+  const PI = Math.PI, TAU = PI * 2, STEP_P = PI / 12;
+  const EPS = 0.004;
+  const FONT_MATH = '"Cambria Math","STIX Two Math","Times New Roman",Georgia,serif';
+  const FONT_UI = '"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif';
+
+  const LIMITS = {
+    A: {min:0.5, max:3, step:0.05},
+    W: {min:0.5, max:2.5, step:0.05},
+    P: {min:-12, max:12, step:1}
+  };
+  const PRESETS = [
+    {A:1, w:1, phi:0},
+    {A:1, w:1, phi:STEP_P * 4},
+    {A:1, w:2, phi:STEP_P * 4},
+    {A:2, w:2, phi:STEP_P * 4}
+  ];
+
+  const state = {
+    A: 1, w: 1, phi: 0,
+    showRef: true, showPts: true, showGuides: true,
+    hoverX: null
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    canvas: $('graph'), wrap: $('canvasWrap'),
+    formulaMain: $('formulaMain'), formulaAlt: $('formulaAlt'), insight: $('insight'),
+    statA: $('statA'), statAs: $('statAs'), statT: $('statT'), statP: $('statP'), statPs: $('statPs'),
+    rangeA: $('rangeA'), rangeW: $('rangeW'), rangeP: $('rangeP'),
+    valA: $('valA'), valW: $('valW'), valP: $('valP'),
+    btnRef: $('btnRef'), btnPts: $('btnPts'), btnGuides: $('btnGuides'),
+    legendRef: $('legendRef'), routeGrid: $('routeGrid')
+  };
+  const routeBtns = Array.prototype.slice.call(document.querySelectorAll('.route'));
+  const stepBtns = Array.prototype.slice.call(document.querySelectorAll('.stepper button'));
+
+  /* ============================================================
+     数字与 π 的格式化
+     ============================================================ */
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+
+  function trimNum(v, dp){
+    dp = dp == null ? 2 : dp;
+    let s = Number(v).toFixed(dp);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    if (s === '-0') s = '0';
+    return s;
+  }
+  function minus(s){ return String(s).replace('-', '−'); }
+  function fmtPlain(v, dp){ return minus(trimNum(v, dp)); }
+  function fmtFixed(v, dp){ let s = Number(v).toFixed(dp); if (s === '-0.00') s = '0.00'; return minus(s); }
+
+  function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while (b){ const t = a % b; a = b; b = t; } return a || 1; }
+
+  /**
+   * 把 coef（单位：π）写成漂亮的 π 分数或小数倍。
+   * allowedDens 为 null 时在 1..maxDen 里找最接近的有理数；否则只在给定分母里找。
+   */
+  function fmtPiCoef(coef, opts){
+    opts = opts || {};
+    const maxDen = opts.maxDen || 12;
+    const tol = opts.tol == null ? 0.002 : opts.tol;
+    const allowed = opts.allowedDens || null;
+    if (Math.abs(coef) < 1e-9) return '0';
+    let best = null;
+    if (allowed){
+      for (let d of allowed){
+        const n = Math.round(coef * d);
+        if (n < 0) continue;
+        const err = Math.abs(coef - n / d);
+        if (!best || err < best.err - 1e-12) best = {n, d, err};
+      }
+    } else {
+      for (let d = 1; d <= maxDen; d++){
+        const n = Math.round(coef * d);
+        if (n < 0) continue;
+        const err = Math.abs(coef - n / d);
+        if (!best || err < best.err - 1e-12) best = {n, d, err};
+      }
+    }
+    if (best && best.err <= tol && best.n > 0){
+      let n = best.n, d = best.d;
+      const g = gcd(n, d); n /= g; d /= g;
+      const num = n === 1 ? 'π' : (n + 'π');
+      return d === 1 ? num : (num + '/' + d);
+    }
+    const dec = trimNum(coef, opts.fallbackDp == null ? 2 : opts.fallbackDp);
+    return dec + 'π';
+  }
+
+  /** 带符号的 π 数值，例如 φ = π/3、−π/6、0 */
+  function fmtPiAngle(v, opts){
+    if (Math.abs(v) < EPS) return '0';
+    const s = fmtPiCoef(Math.abs(v) / PI, opts || {maxDen:36, tol:0.002, fallbackDp:3});
+    return (v < 0 ? '−' : '') + s;
+  }
+
+  /** 周期 T = 2π/ω，分母只接受“好看”的数 */
+  const NICE_DENS = [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 16, 24];
+  function fmtPeriod(w){
+    if (Math.abs(w - 1) < EPS) return '2π';
+    return fmtPiCoef(2 / w, {allowedDens: NICE_DENS, tol: 0.002});
+  }
+
+  /** 平移量 |x₀| = |φ|/ω 的 π 表示 */
+  function fmtShiftAbs(v){
+    if (Math.abs(v) < EPS) return '0';
+    return fmtPiCoef(Math.abs(v) / PI, {maxDen:36, tol:0.002, fallbackDp:3});
+  }
+
+  /* ============================================================
+     解析式与读数
+     ============================================================ */
+  function buildMainFormula(){
+    const A = state.A, w = state.w, phi = state.phi;
+    const Aspan = Math.abs(A - 1) < EPS ? '' : '<span class="pA">' + trimNum(A) + '</span> ';
+    const wspan = Math.abs(w - 1) < EPS ? '' : '<span class="pW">' + trimNum(w) + '</span>';
+    const x = '<span class="mvar">x</span>';
+    const hasPhi = Math.abs(phi) >= EPS;
+    let inner;
+    if (hasPhi){
+      const sign = phi > 0 ? '+' : '−';
+      const pspan = '<span class="pPhi">' + fmtPiCoef(Math.abs(phi) / PI, {maxDen:12, tol: 0.002}) + '</span>';
+      inner = '(' + wspan + x + ' <span class="op">' + sign + '</span> ' + pspan + ')';
+    } else if (wspan){
+      inner = '(' + wspan + x + ')';
+    } else {
+      inner = ' ' + x;
+    }
+    return '<span class="mvar">y</span> <span class="op">=</span> ' + Aspan + '<span class="fn">sin</span>' + inner;
+  }
+
+  function buildAltFormula(){
+    const A = state.A, w = state.w, phi = state.phi;
+    if (Math.abs(w - 1) < EPS || Math.abs(phi) < EPS) return '';
+    const Aspan = Math.abs(A - 1) < EPS ? '' : '<span class="pA">' + trimNum(A) + '</span> ';
+    const wspan = '<span class="pW">' + trimNum(w) + '</span>';
+    const x = '<span class="mvar">x</span>';
+    const shiftCoef = fmtShiftAbs(phi / w);
+    const sign = phi > 0 ? '+' : '−';
+    return '<span class="alt-tag">另一种写法</span>' +
+           '<span>= ' + Aspan + '<span class="fn">sin</span>[' + wspan + '(' + x +
+           ' <span class="op">' + sign + '</span> <span class="pPhi">' + shiftCoef + '</span>)]</span>';
+  }
+
+  function buildBaseExpr(){
+    const A = state.A, w = state.w;
+    const Aspan = Math.abs(A - 1) < EPS ? '' : '<span class="pA">' + trimNum(A) + '</span> ';
+    const x = '<span class="mvar">x</span>';
+    let rest;
+    if (Math.abs(w - 1) < EPS) rest = ' ' + x;
+    else rest = '(<span class="pW">' + trimNum(w) + '</span>' + x + ')';
+    return '<span class="mvar">y</span> = ' + Aspan + '<span class="fn">sin</span>' + rest;
+  }
+
+  function buildInsight(){
+    const phi = state.phi, w = state.w;
+    const base = buildBaseExpr();
+    const x0 = -phi / w;
+    if (Math.abs(phi) < EPS){
+      return '初相 φ = 0：图象从原点起振，相当于 <span class="ins-math">' + base + '</span>。';
+    }
+    const dir = phi > 0 ? '左' : '右';
+    const shift = fmtShiftAbs(phi / w);
+    const start = fmtPiAngle(x0);
+    return '相当于把 <span class="ins-math">' + base + '</span> 向' + dir +
+           '平移 <b class="ins-p">' + shift + '</b> 个单位，起点 <span class="ins-math">x₀ = ' + start + '</span>。';
+  }
+
+  function updateReadouts(){
+    const A = state.A, w = state.w, phi = state.phi;
+    const x0 = -phi / w;
+    const aTxt = fmtPlain(A);
+    els.formulaMain.innerHTML = buildMainFormula();
+    const altHTML = buildAltFormula();
+    const altGhost = Math.abs(w - 1) < EPS
+      ? (Math.abs(phi) < EPS ? '拖动 ω 或 φ，看看另一种写法' : 'ω = 1 时，平移量就是 φ 本身')
+      : '把 ω 提出来，就能看清真正的平移量';
+    els.formulaAlt.innerHTML = altHTML || '<span class="alt-ghost">' + altGhost + '</span>';
+    els.insight.innerHTML = buildInsight();
+
+    els.statA.textContent = aTxt;
+    els.statAs.textContent = '值域 [−' + aTxt + ', ' + aTxt + ']';
+    els.statT.textContent = fmtPeriod(w);
+    els.statP.textContent = fmtPiAngle(phi);
+    els.statPs.textContent = 'x₀ = ' + fmtPiAngle(x0);
+  }
+
+  /* ============================================================
+     控件同步
+     ============================================================ */
+  function paintRange(el, min, max, value, rgb, bipolar){
+    const p = clamp((value - min) / (max - min), 0, 1) * 100;
+    const col = 'rgb(' + rgb + ')';
+    const track = 'rgba(148,176,226,.20)';
+    let fill;
+    if (!bipolar){
+      fill = 'linear-gradient(90deg,' + col + ' 0%,' + col + ' ' + p.toFixed(2) + '%,' + track + ' ' + p.toFixed(2) + '%,' + track + ' 100%)';
+    } else if (p >= 50){
+      fill = 'linear-gradient(90deg,' + track + ' 0%,' + track + ' 50%,' + col + ' 50%,' + col + ' ' + p.toFixed(2) + '%,' + track + ' ' + p.toFixed(2) + '%,' + track + ' 100%)';
+    } else {
+      fill = 'linear-gradient(90deg,' + track + ' 0%,' + track + ' ' + p.toFixed(2) + '%,' + col + ' ' + p.toFixed(2) + '%,' + col + ' 50%,' + track + ' 50%,' + track + ' 100%)';
+    }
+    el.style.setProperty('--fill', fill);
+  }
+
+  function syncControls(){
+    const A = state.A, w = state.w, phi = state.phi;
+    els.rangeA.value = A;
+    els.rangeW.value = w;
+    els.rangeP.value = clamp(phi / STEP_P, -12, 12);
+    paintRange(els.rangeA, LIMITS.A.min, LIMITS.A.max, A, '244,211,69', false);
+    paintRange(els.rangeW, LIMITS.W.min, LIMITS.W.max, w, '88,196,221', false);
+    paintRange(els.rangeP, -12, 12, phi / STEP_P, '255,152,122', true);
+
+    els.valA.textContent = fmtPlain(A);
+    els.valW.textContent = fmtPlain(w);
+    els.valP.textContent = fmtPiAngle(phi);
+
+    // 当前匹配哪一步演示路线
+    let active = -1;
+    for (let i = 0; i < PRESETS.length; i++){
+      const p = PRESETS[i];
+      if (Math.abs(A - p.A) < EPS && Math.abs(w - p.w) < EPS && Math.abs(phi - p.phi) < EPS){ active = i; break; }
+    }
+    routeBtns.forEach(function(btn, i){
+      const on = i === active;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function syncToggles(){
+    els.btnRef.classList.toggle('is-on', state.showRef);
+    els.btnRef.setAttribute('aria-pressed', String(state.showRef));
+    els.btnPts.classList.toggle('is-on', state.showPts);
+    els.btnPts.setAttribute('aria-pressed', String(state.showPts));
+    els.btnGuides.classList.toggle('is-on', state.showGuides);
+    els.btnGuides.setAttribute('aria-pressed', String(state.showGuides));
+    els.legendRef.classList.toggle('is-off', !state.showRef);
+  }
+
+  function refresh(){
+    syncControls();
+    updateReadouts();
+    draw();
+  }
+
+  /* ============================================================
+     Canvas 绘图
+     ============================================================ */
+  const ctx = els.canvas.getContext('2d');
+  let CW = 0, CH = 0, DPR = 1;
+  let plot = null;
+
+  function computePlot(){
+    const compact = CW < 620;
+    const padL = compact ? 40 : 52;
+    const padR = compact ? 24 : 32;
+    const padT = compact ? 14 : 18;
+    const padB = compact ? 14 : 18;
+    plot = {
+      compact: compact,
+      L: padL, R: CW - padR, T: padT, B: CH - padB,
+      xMin: -2 * PI, xMax: 2 * PI,
+      yMax: 3.8,
+      xScale: (CW - padR - padL) / (4 * PI),
+      yScale: (CH - padT - padB) / (7.6),
+      railTop: padT + (compact ? 9.5 : 16),
+      railBot: CH - padB - (compact ? 9.5 : 16)
+    };
+  }
+  function X(x){ return plot.L + (x - plot.xMin) * plot.xScale; }
+  function Y(y){ return plot.T + (plot.yMax - y) * plot.yScale; }
+
+  function rr(c, x, y, w, h, r){
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  function arrowHead(x, y, angle, size, color){
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-size, size * 0.52);
+    ctx.lineTo(-size, -size * 0.52);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function pillText(text, cx, cy, opt){
+    ctx.save();
+    ctx.font = opt.font;
+    const tw = ctx.measureText(text).width;
+    const padX = opt.padX == null ? 9 : opt.padX;
+    const h = opt.h || 22;
+    const w = tw + padX * 2;
+    const x = cx - w / 2, y = cy - h / 2;
+    rr(ctx, x, y, w, h, h / 2);
+    ctx.fillStyle = opt.bg || 'rgba(9,16,29,.94)';
+    ctx.fill();
+    if (opt.border){ ctx.strokeStyle = opt.border; ctx.lineWidth = 1; ctx.stroke(); }
+    ctx.fillStyle = opt.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 0.5);
+    ctx.restore();
+  }
+
+  function chipText(text, x, cy, opt){
+    ctx.save();
+    ctx.font = opt.font;
+    const tw = ctx.measureText(text).width;
+    const padX = opt.padX == null ? 4.5 : opt.padX;
+    const h = opt.h || 17;
+    const w = tw + padX * 2;
+    const align = opt.align || 'center';
+    let bx;
+    if (align === 'center') bx = x - w / 2;
+    else if (align === 'right') bx = x - w;
+    else bx = x;
+    rr(ctx, bx, cy - h / 2, w, h, 5);
+    ctx.fillStyle = opt.bg || 'rgba(8,14,26,.80)';
+    ctx.fill();
+    ctx.fillStyle = opt.color || '#8fa4c1';
+    ctx.textAlign = align === 'center' ? 'center' : (align === 'right' ? 'right' : 'left');
+    ctx.textBaseline = 'middle';
+    const tx = align === 'center' ? x : (align === 'right' ? x - padX : x + padX);
+    ctx.fillText(text, tx, cy + 0.6);
+    ctx.restore();
+  }
+
+  function drawGridAndAxes(){
+    // 细网格
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (let k = -4; k <= 4; k++){
+      const xv = k * PI / 2;
+      if (k === 0) continue;
+      const isMajor = k % 2 === 0;
+      ctx.strokeStyle = isMajor ? 'rgba(128,154,198,.13)' : 'rgba(128,154,198,.065)';
+      ctx.beginPath();
+      ctx.moveTo(Math.round(X(xv)) + 0.5, Y(3.15));
+      ctx.lineTo(Math.round(X(xv)) + 0.5, Y(-3.15));
+      ctx.stroke();
+    }
+    for (let yv = -3; yv <= 3; yv++){
+      if (yv === 0) continue;
+      ctx.strokeStyle = 'rgba(128,154,198,.075)';
+      ctx.beginPath();
+      ctx.moveTo(plot.L, Math.round(Y(yv)) + 0.5);
+      ctx.lineTo(plot.R, Math.round(Y(yv)) + 0.5);
+      ctx.stroke();
+    }
+
+    // 坐标轴
+    const axisCol = 'rgba(158,182,218,.58)';
+    ctx.strokeStyle = axisCol;
+    ctx.lineWidth = 1.35;
+    ctx.beginPath();
+    ctx.moveTo(plot.L - 10, Y(0));
+    ctx.lineTo(plot.R + 5, Y(0));
+    ctx.stroke();
+    arrowHead(plot.R + 12, Y(0), 0, 8.5, axisCol);
+
+    const yAxisTop = Y(3.15);
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(-3.15));
+    ctx.lineTo(X(0), yAxisTop + 7);
+    ctx.stroke();
+    arrowHead(X(0), yAxisTop, -PI / 2, 8.5, axisCol);
+    ctx.restore();
+  }
+
+  function drawRefCurve(){
+    if (!state.showRef) return;
+    ctx.save();
+    ctx.beginPath();
+    const n = 520;
+    for (let i = 0; i <= n; i++){
+      const x = plot.xMin + (4 * PI) * i / n;
+      const px = X(x), py = Y(Math.sin(x));
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 1.7;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(130,160,196,.82)';
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function currentY(x){ return state.A * Math.sin(state.w * x + state.phi); }
+
+  function drawCurrentCurve(){
+    const n = Math.max(360, Math.ceil((plot.R - plot.L) / 1.8));
+    const pts = new Array(n + 1);
+    for (let i = 0; i <= n; i++){
+      const x = plot.xMin + (4 * PI) * i / n;
+      pts[i] = [X(x), Y(currentY(x))];
+    }
+
+    // 曲线与 x 轴之间的淡金填充
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], Y(0));
+    for (let i = 0; i <= n; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineTo(pts[n][0], Y(0));
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, Y(3), 0, Y(-3));
+    g.addColorStop(0, 'rgba(244,211,69,.15)');
+    g.addColorStop(0.48, 'rgba(244,211,69,.035)');
+    g.addColorStop(1, 'rgba(244,211,69,.11)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+
+    // 主线 + 柔光
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++){
+      if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]);
+    }
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(244,211,69,.55)';
+    ctx.shadowBlur = 15;
+    ctx.strokeStyle = '#f4d345';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,246,196,.55)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function arrowLine(x1, y1, x2, y2, color, lw, head, both){
+    if (Math.abs(x2 - x1) < 0.5) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    const dir = x2 >= x1 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(x1 + (both ? dir * head * 0.8 : 0), y1);
+    ctx.lineTo(x2 - dir * head * 0.75, y2);
+    ctx.stroke();
+    arrowHead(x2, y2, dir > 0 ? 0 : PI, head, color);
+    if (both) arrowHead(x1, y1, dir > 0 ? PI : 0, head, color);
+    ctx.restore();
+  }
+
+  function drawGuides(){
+    if (!state.showGuides) return;
+    const w = state.w, phi = state.phi;
+    const T = TAU / w;
+    const x0 = -phi / w;
+
+    // 顶部：周期 T 的双箭头
+    const xa = clamp(x0, plot.xMin, plot.xMax);
+    const xb = clamp(x0 + T, plot.xMin, plot.xMax);
+    if (X(xb) - X(xa) > 26){
+      const ry = plot.railTop;
+      const col = 'rgba(88,196,221,.92)';
+      const ph = plot.compact ? 20 : 22;
+      arrowLine(X(xa), ry, X(xb), ry, col, 1.6, ph * 0.34, true);
+      const label = '周期 T = ' + fmtPeriod(w);
+      pillText(label, (X(xa) + X(xb)) / 2, ry, {
+        font: '700 ' + (plot.compact ? 11 : 12) + 'px ' + FONT_UI,
+        color: '#b9eef7',
+        border: 'rgba(88,196,221,.42)',
+        bg: 'rgba(8,21,31,.94)',
+        h: ph,
+        padX: 8
+      });
+    }
+
+    // 底部：起点偏移（相对原点，位移 x₀ = −φ/ω）
+    if (Math.abs(x0) > 0.02){
+      const ry = plot.railBot;
+      const col = 'rgba(255,152,122,.94)';
+      const ph = plot.compact ? 20 : 22;
+      arrowLine(X(0), ry, X(x0), ry, col, 1.8, ph * 0.36, false);
+      const dirWord = x0 < 0 ? '左移 ' : '右移 ';
+      const label = dirWord + fmtShiftAbs(x0);
+      pillText(label, (X(0) + X(x0)) / 2, ry, {
+        font: '700 ' + (plot.compact ? 11 : 12) + 'px ' + FONT_UI,
+        color: '#ffd2c2',
+        border: 'rgba(255,152,122,.45)',
+        bg: 'rgba(30,15,17,.94)',
+        h: ph,
+        padX: 8
+      });
+    }
+  }
+
+  function drawAxisLabels(){
+    const compact = plot.compact;
+    const tickFont = '600 11.5px ' + FONT_MATH;
+    const xt = compact
+      ? [[-2 * PI, '−2π'], [-PI, '−π'], [PI, 'π'], [2 * PI, '2π']]
+      : [[-2 * PI, '−2π'], [-1.5 * PI, '−3π/2'], [-PI, '−π'], [-0.5 * PI, '−π/2'],
+         [0.5 * PI, 'π/2'], [PI, 'π'], [1.5 * PI, '3π/2'], [2 * PI, '2π']];
+    xt.forEach(function(item){
+      chipText(item[1], X(item[0]), Y(0) + 19, {font: tickFont, color: '#93a8c6', padX: 4.5, h: 17});
+    });
+    // 原点
+    chipText('O', X(0) - 8, Y(0) + 17, {font: tickFont, color: '#93a8c6', align: 'right', padX: 3.5, h: 17});
+
+    // y 轴刻度
+    for (let yv = -3; yv <= 3; yv++){
+      if (yv === 0) continue;
+      chipText(String(yv).replace('-', '−'), X(0) - 8, Y(yv), {
+        font: tickFont, color: '#8197b6', align: 'right', padX: 4, h: 16, bg: 'rgba(8,14,26,.72)'
+      });
+    }
+
+    // 轴名
+    const axisFont = 'italic 600 14px ' + FONT_MATH;
+    chipText('x', plot.R + (compact ? 12 : 15), Y(0) - 12, {font: axisFont, color: '#9fb4d1', padX: 2, h: 16, bg: 'rgba(8,14,26,0)'});
+    chipText('y', X(0) + 8, Y(3.15), {font: axisFont, color: '#9fb4d1', align: 'left', padX: 2, h: 16, bg: 'rgba(8,14,26,0)'});
+  }
+
+  function drawKeyPoints(){
+    if (!state.showPts) return;
+    const A = state.A, w = state.w, phi = state.phi;
+    const T = TAU / w;
+    const x0 = -phi / w;
+
+    // 其他周期里可见的关键点：小圆点
+    const kMin = Math.ceil((plot.xMin * w + phi) / (PI / 2));
+    const kMax = Math.floor((plot.xMax * w + phi) / (PI / 2));
+    for (let k = kMin; k <= kMax; k++){
+      if (k >= 0 && k <= 4) continue;
+      const xk = (k * PI / 2 - phi) / w;
+      const px = X(xk);
+      if (px < plot.L + 3 || px > plot.R - 3) continue;
+      const m = ((k % 4) + 4) % 4;
+      const yk = m === 1 ? A : (m === 3 ? -A : 0);
+      const py = Y(yk);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(px, py, 7, 0, TAU); ctx.fillStyle = 'rgba(244,211,69,.12)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 3.5, 0, TAU); ctx.fillStyle = '#f4d345'; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 1.4, 0, TAU); ctx.fillStyle = '#fff8d6'; ctx.fill();
+      ctx.restore();
+    }
+
+    // 第一个周期内的五个关键点：编号 1–5
+    const ys = [0, A, 0, -A, 0];
+    for (let k = 0; k < 5; k++){
+      const xk = x0 + k * T / 4;
+      const px = X(xk), py = Y(ys[k]);
+      if (px < plot.L - 1 || px > plot.R + 1 || py < plot.T - 1 || py > plot.B + 1) continue;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(px, py, 17, 0, TAU); ctx.fillStyle = 'rgba(244,211,69,.15)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 11, 0, TAU); ctx.fillStyle = '#f4d345'; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,249,215,.95)'; ctx.stroke();
+      ctx.fillStyle = '#192133';
+      ctx.font = '800 12.5px ' + FONT_UI;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(k + 1), px, py + 0.8);
+      ctx.restore();
+    }
+  }
+
+  function drawHover(){
+    if (state.hoverX == null) return;
+    const x = state.hoverX;
+    const y = currentY(x);
+    if (y < -plot.yMax || y > plot.yMax) return;
+    const px = X(x), py = Y(y);
+
+    ctx.save();
+    // 竖向基准虚线
+    ctx.beginPath();
+    ctx.setLineDash([4, 5]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(190,208,235,.24)';
+    ctx.moveTo(px, plot.T + 8);
+    ctx.lineTo(px, plot.B - 8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 曲线上的点
+    ctx.beginPath(); ctx.arc(px, py, 11, 0, TAU); ctx.fillStyle = 'rgba(244,211,69,.20)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(px, py, 5, 0, TAU); ctx.fillStyle = '#f4d345'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#fffbe8'; ctx.stroke();
+    ctx.restore();
+
+    // 读数气泡
+    const label = 'x = ' + fmtFixed(x, 2) + '  ·  y = ' + fmtFixed(y, 2);
+    ctx.save();
+    ctx.font = '600 11.5px ' + FONT_UI;
+    const tw = ctx.measureText(label).width;
+    const bw = tw + 20, bh = 26;
+    let bx = px + 14, by = py - 38;
+    if (bx + bw > plot.R - 4) bx = px - 14 - bw;
+    if (bx < plot.L + 4) bx = plot.L + 4;
+    by = clamp(by, plot.T + 4, plot.B - bh - 4);
+    rr(ctx, bx, by, bw, bh, 8);
+    ctx.fillStyle = 'rgba(8,14,26,.95)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(244,211,69,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#edf4ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(label, bx + 10, by + bh / 2 + 0.6);
+    ctx.restore();
+  }
+
+  function draw(){
+    if (!plot) return;
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.save();
+    drawGridAndAxes();
+    drawRefCurve();
+    drawCurrentCurve();
+    drawGuides();
+    drawAxisLabels();
+    drawKeyPoints();
+    drawHover();
+    ctx.restore();
+  }
+
+  function resizeCanvas(){
+    const rect = els.wrap.getBoundingClientRect();
+    const w = Math.max(280, Math.round(rect.width));
+    const h = Math.max(240, Math.round(rect.height));
+    DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (w === CW && h === CH && els.canvas.width === Math.round(w * DPR)) { return; }
+    CW = w; CH = h;
+    els.canvas.width = Math.round(w * DPR);
+    els.canvas.height = Math.round(h * DPR);
+    els.canvas.style.width = w + 'px';
+    els.canvas.style.height = h + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    computePlot();
+    draw();
+  }
+
+  /* ============================================================
+     交互：滑块、微调、动画、悬停
+     ============================================================ */
+  let animId = 0;
+  function cancelAnim(){
+    if (animId){ cancelAnimationFrame(animId); animId = 0; }
+  }
+
+  function animateTo(target, duration){
+    cancelAnim();
+    const from = {A: state.A, w: state.w, phi: state.phi};
+    const to = {
+      A: clamp(target.A, LIMITS.A.min, LIMITS.A.max),
+      w: clamp(target.w, LIMITS.W.min, LIMITS.W.max),
+      phi: clamp(target.phi, -PI, PI)
+    };
+    const t0 = performance.now();
+    const dur = duration || 680;
+
+    function tick(now){
+      const u = Math.min(1, (now - t0) / dur);
+      const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      state.A = from.A + (to.A - from.A) * e;
+      state.w = from.w + (to.w - from.w) * e;
+      state.phi = from.phi + (to.phi - from.phi) * e;
+      refresh();
+      if (u < 1){
+        animId = requestAnimationFrame(tick);
+      } else {
+        animId = 0;
+        state.A = to.A; state.w = to.w; state.phi = to.phi;
+        refresh();
+      }
+    }
+    animId = requestAnimationFrame(tick);
+  }
+
+  // A 滑块
+  els.rangeA.addEventListener('input', function(){
+    cancelAnim();
+    state.A = clamp(parseFloat(this.value) || 1, LIMITS.A.min, LIMITS.A.max);
+    refresh();
+  });
+  // ω 滑块
+  els.rangeW.addEventListener('input', function(){
+    cancelAnim();
+    state.w = clamp(parseFloat(this.value) || 1, LIMITS.W.min, LIMITS.W.max);
+    refresh();
+  });
+  // φ 滑块（整数格，每格 π/12）
+  els.rangeP.addEventListener('input', function(){
+    cancelAnim();
+    const idx = clamp(parseInt(this.value, 10) || 0, -12, 12);
+    state.phi = idx * STEP_P;
+    refresh();
+  });
+
+  // − / + 微调
+  stepBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const p = btn.getAttribute('data-param');
+      const dir = parseInt(btn.getAttribute('data-dir'), 10);
+      const target = {A: state.A, w: state.w, phi: state.phi};
+      if (p === 'A') target.A = Math.round(clamp(state.A + dir * 0.1, LIMITS.A.min, LIMITS.A.max) * 100) / 100;
+      if (p === 'W') target.w = Math.round(clamp(state.w + dir * 0.1, LIMITS.W.min, LIMITS.W.max) * 100) / 100;
+      if (p === 'P') target.phi = Math.round(clamp(state.phi / STEP_P + dir, -12, 12)) * STEP_P;
+      animateTo(target, 220);
+    });
+  });
+
+  // 演示路线
+  routeBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const idx = parseInt(btn.getAttribute('data-preset'), 10);
+      if (PRESETS[idx]) animateTo(PRESETS[idx], 720);
+    });
+  });
+
+  // 显示开关
+  els.btnRef.addEventListener('click', function(){
+    state.showRef = !state.showRef; syncToggles(); draw();
+  });
+  els.btnPts.addEventListener('click', function(){
+    state.showPts = !state.showPts; syncToggles(); draw();
+  });
+  els.btnGuides.addEventListener('click', function(){
+    state.showGuides = !state.showGuides; syncToggles(); draw();
+  });
+
+  // 悬停读数
+  els.canvas.addEventListener('pointermove', function(e){
+    if (e.pointerType === 'touch') return;
+    if (!plot) return;
+    const rect = els.canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (CW / rect.width);
+    const my = (e.clientY - rect.top) * (CH / rect.height);
+    if (mx >= plot.L && mx <= plot.R && my >= plot.T && my <= plot.B){
+      state.hoverX = plot.xMin + (mx - plot.L) / plot.xScale;
+    } else {
+      state.hoverX = null;
+    }
+    draw();
+  });
+  els.canvas.addEventListener('pointerleave', function(){
+    if (state.hoverX != null){ state.hoverX = null; draw(); }
+  });
+
+  // 键盘快捷：在画布上按 ←/→ 微调 φ，↑/↓ 微调 A？避免干扰滑块自身方向键，仅当焦点在 body 时可用。
+  document.addEventListener('keydown', function(e){
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'button' || tag === 'textarea') return;
+    const target = {A: state.A, w: state.w, phi: state.phi};
+    if (e.key === 'ArrowLeft'){ target.phi -= STEP_P; }
+    else if (e.key === 'ArrowRight'){ target.phi += STEP_P; }
+    else if (e.key === 'ArrowUp'){ target.A += 0.1; }
+    else if (e.key === 'ArrowDown'){ target.A -= 0.1; }
+    else return;
+    e.preventDefault();
+    animateTo(target, 160);
+  });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  // 支持通过 URL 直接打开某个状态，便于课堂预设：
+  // ?a=2&w=2&p=4  →  A=2, ω=2, φ=4×π/12=π/3
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has('a')) state.A = clamp(parseFloat(q.get('a')) || 1, LIMITS.A.min, LIMITS.A.max);
+    if (q.has('w')) state.w = clamp(parseFloat(q.get('w')) || 1, LIMITS.W.min, LIMITS.W.max);
+    if (q.has('p')) state.phi = clamp(parseInt(q.get('p'), 10) || 0, -12, 12) * STEP_P;
+    if (q.get('ref') === '0') state.showRef = false;
+    if (q.get('pts') === '0') state.showPts = false;
+    if (q.get('guides') === '0') state.showGuides = false;
+  } catch (err) { /* ignore */ }
+
+  syncToggles();
+  refresh();
+
+  if (typeof ResizeObserver !== 'undefined'){
+    let rafR = 0;
+    const ro = new ResizeObserver(function(){
+      if (rafR) cancelAnimationFrame(rafR);
+      rafR = requestAnimationFrame(function(){ rafR = 0; resizeCanvas(); });
+    });
+    ro.observe(els.wrap);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('load', resizeCanvas);
+  resizeCanvas();
+})();
+</script>
+</body>
+</html>

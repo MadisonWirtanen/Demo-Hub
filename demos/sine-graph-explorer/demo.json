@@ -1,0 +1,17 @@
+{
+  "id": "sine-graph-explorer",
+  "name": "正弦型函数图象探究 · y = A sin(ωx + φ)",
+  "description": "拖动 A、ω、φ 三个参数，实时观察振幅、周期与左右平移如何改变图象；带参照曲线、五点标记、辅助线，以及「向左平移 → 横坐标压缩 → 纵坐标拉伸」的课堂演示路线。",
+  "slug": "sine-graph-explorer",
+  "entry": "index.html",
+  "type": "static",
+  "created_at": "2026-12-16",
+  "updated_at": "2026-12-16",
+  "tags": [
+    "数学",
+    "三角函数",
+    "正弦型函数",
+    "交互演示"
+  ],
+  "status": "published"
+}
